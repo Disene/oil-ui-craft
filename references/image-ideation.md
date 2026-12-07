@@ -15,19 +15,15 @@
 
 ## 何时探测生图能力并让用户选择
 
-新建界面、多方向视觉探索或存量重塑时，按 [主入口](../SKILL.md#选择范围) 探测生图能力（优先 `oiloil-image.mjs`，宿主原生生图作免积分备选；两者均不可用时静默走代码流程，不报错、不索要密钥）。
+新建界面、多方向视觉探索或存量重塑时，按 [主入口](../SKILL.md#选择范围) 和 [素材](media.md#复用生成还是交给代码) 选择生图来源。已保存的工具偏好可用于排序。使用 Oil 积分须有本任务的授权。
 
-1. **宿主原生生图工具**：检查当前环境是否已挂载可直接调用的图像生成工具。
-2. **Oil 生图脚本**：若无宿主生图工具，且本任务已授权使用 Oil 服务，再调用 `oiloil-image.mjs` 的 `balance` 子命令检查积分状态；退出码为 `0` 且输出余额 `>= 3` 积分时，按所选尺寸的实际费用判断是否可用。能用不等于可以花积分：走 Oil 积分前，本任务必须已授权使用积分，见下文的确认和 [素材](media.md) 的来源顺序。
-3. **无生图能力时静默回退**：若两者均不可用（未登录、积分不足或离线环境），不报错、不索要密钥、不中断任务，直接按常规代码流程推进。
-
-确认生图能力可用、且用户尚未明确指定“先生图”或“直接写代码”时，**将步骤 1 的三四行方案推荐与是否生图合并为全流程唯一一次确认**（不在方案确认前额外提问，也不在生图完成后再次停顿等确认）。要走 Oil 积分时，在第 1、3 项里写明会消耗积分，用户选了就算本任务授权：
+需要确认是否先生图时，将设计方向、工具和下面适用的选项合并确认。若考虑 Oil，标明预计积分，用户选择相应方案即授权本任务内的消费。
 
 1. **（推荐）先按此方案生成 UI 设计稿，并直接完成响应式代码实现**
 2. **跳过生图，直接按此方案用代码实现界面**
 3. **仅生成 UI 设计稿（暂不写代码）**
 
-选第 1 项后连续完成出图、代码与真实画面验证。已授权直接执行时按主入口选择生图来源。CLI 登录、6 并发上限、单引号 `--prompt` 与 `--ref` 用法见 [素材](media.md#复用生成还是交给代码)。
+选第 1 项后连续完成出图、代码与真实画面验证，中途不再二次停顿；CLI 登录、回退策略、6 并发上限、单引号 `--prompt` 与 `--ref` 用法统一见 [素材](media.md#复用生成还是交给代码)。
 
 ## 参考图策略与组件素材边界
 
@@ -63,17 +59,11 @@
 逻辑视口、文档高度和生成像素分别记录：
 
 - 移动端 `390×844` 的逻辑视口可以生成 `1024×1536` 的图片，但不能把生成图的 `1024` 像素宽当作手机布局宽；桌面长页数千像素的高度也不是桌面视口高度。
-- **后台工作台、SaaS 控制台、独立组件模块以及低成本单张草图**，生图提示词遵循「45–65 词精简法则」与下方 `85 : 10 : 5` 色彩配比（注：需要强艺术指导的多屏品牌落地页不适用把 4 屏压成 50 词的做法，应按下一节逐屏分段生成）：
+- **后台工作台、SaaS 控制台、独立组件模块以及低成本单张草图**，可用较短的提示词表达结构、品牌色与关键状态。需要强艺术指导的多屏品牌落地页可逐屏分段生成。
   1. **控长度（45–65 词，2–3 句话）**：只定义“结构关系、比例留白、色彩角色范围与图形构件”，不写长篇逐行线框图说明书，把自然排版与构图权还给模型。
-  2. **不塞具体引号文案与外部品牌配对**：在提示词中罗列十几个中文标题或具体数值，会迫使模型为了画清每个汉字而将全局字号与容器放大 1.5 倍；指定真实外部品牌配对则极易画错图标。生图阶段只写领域与语言（`Simplified Chinese interface for <产品领域>`）及通用图标约束（`clean abstract icons, no third-party brand logos`），具体业务文案与真实身份素材留到代码阶段实现。
-  3. **用「小比例底盘＋充裕留白」锁死清爽度**：需要这种桌面密度时可使用 `delicate small-scale desktop proportions, petite typography, and generous open whitespace`，并按项目实际字号校正。严禁使用 `oversized`、`giant`、`thick`（会连带放大侧栏与按钮），也不用机械的“每张卡片留白 50%”（会导致均质空洞白框）。
-  4. **色彩不写死固定色号，按「存量继承」或「无彩色骨架＋低明度重色锚点＋单峰高亮」的范围法则动态调配**：
-     - **为什么生图容易缺乏现代高级感？** 当提示词未区分“界面骨架色”与“数据焦点色”时，模型会把导航、主按钮、整排图表柱和状态栏全部刷成同一种高饱和度亮色，瞬间沦为传统报表。
-     - **存量项目（有既有界面、设计系统或指定品牌色）**：直接沿用存量项目的真实底色、主色与辅助色（配合 `--ref` 传入现状截图），仅用下方的主次比例关系组织新增内容。
-     - **新建项目（无指定品牌色时）的色彩范围与比例（85 : 10 : 5）**：
-       - **80–85% 无彩色画布与交互骨架**：浅色模式选自**高明度、极低彩度的纯净白或微冷/微暖浅中性色范围**（深色模式选自极低明度的深邃炭黑/暗岩色范围）；全局导航选中态、主操作按钮以及图表中的非核心基准项（历史对比柱、背景轨道、次要分段）统一交由**哑光深黑/炭灰与柔和中性浅灰（或斜纹灰）**承担（`matte-black active controls and soft neutral-gray inactive elements`）。
-       - **10–15% 单个低明度重色锚点**：全图只设 **1 处高反差视觉重心**（单张聚焦卡、右侧独立工具/卡包面板或底部日志抽屉）。色相随行业与产品气质自由选择，但明度须压入**沉稳深色区间**（如哑光曜石黑，或低明度、低荧光感的深林绿、深海青、深靛蓝、暗酒红、深岩灰等），不拉通栏高饱和亮色大横幅。
-       - **5% 单点信号高亮**：在整排灰色图表柱、分段条或状态胶囊中，**只点亮最关键的 1 根峰值柱或少量焦点胶囊**（色相在与重色锚点呼应或形成克制冷暖/明暗反差的现代点缀色范围内自选），其余同级数据项一律退回浅灰或斜纹灰。
+  2. **不塞具体引号文案与外部品牌配对**：在提示词中罗列十几个中文标题或具体数值，会迫使模型为了画清每个汉字而将全局字号与容器放大 1.5 倍；指定真实外部品牌配对则极易画错图标。生图阶段只写领域与界面语言（`<界面语言> interface for <产品领域>`，例如中文产品写 `Simplified Chinese`）及通用图标约束（`clean abstract icons, no third-party brand logos`），具体业务文案与真实身份素材留到代码阶段实现。
+  3. **明确界面密度与留白**：把内容宽度、控件密度和视觉重心说清楚。需要较紧凑的桌面构图时可参考 `compact desktop layout with generous spacing between groups`，并按项目的字号和组件实际校正。
+  4. **沿用存量色彩或按任务分配色彩角色**：不区分骨架色与焦点色时，模型会把导航、按钮、整排柱和状态全刷成同一高饱和色。存量项目直接沿用真实底色与品牌色（配 `--ref`）；新建项目可将主要面积留给纯净中性（如 `#FFFFFF / #FAFAFA`）或微色相画布与沉静交互骨架，以较小面积承接主视觉重心（浅色工作区优先同源柔浅高亮面块，不硬塞孤立纯黑卡；暗调或实体卡对象才设低明度重色锚点），并保留少量信号高亮（图表基准退回浅灰/斜纹灰，只点亮最关键的 1 处峰值）。具体英文槽位表达见下表。
   5. **用「2–3 个具象图形微组件」替代干瘪的大表格与细折线**：根据当前页面的真实数据关系，从下方槽位中挑选 2–3 个图形构件组合，不拘泥于 Bento 网格。
 
 ### 通用填空式生图母模板与开放槽位指南
@@ -81,15 +71,15 @@
 编写生图提示词时，按以下 **5 槽位填空模板** 组装（整段控制在 45–65 词，按具体产品在对应范围内灵活填空，不照抄固定配色或固定组件）：
 
 ```text
-<1. 调性与页面形态> UI design (<输出尺寸，如 1536x1024>) inside a clean rounded desktop window, <界面语言> interface for <产品领域简述>. Delicate small-scale desktop proportions, petite typography, and generous open whitespace. <2. 画布底色范围与无彩色控件骨架> with <3. 导航与主体布局结构>, anchored by <4. 单个低明度重色锚点与 5% 单点高亮色（按产品气质在对应范围内自选，或沿用存量品牌色）>, featuring <5. 2–3 个匹配业务的图形化微组件（非核心项保持浅灰或斜纹）>, clean abstract icons, no third-party brand logos.
+<1. 调性、视口与界面密度> UI design (<输出尺寸，如 1536x1024>), <界面语言> interface for <产品领域简述>. <2. 画布底色范围与骨架> with <3. 导航与主体布局结构>, anchored by <4. 重心载体与单点高亮范围（按产品气质自选，或沿用存量品牌色）>, featuring <5. 匹配业务的图形化微组件>, clean abstract icons, no third-party brand logos.
 ```
 
 | 填空槽位 | 范围与洞察原则（不写死单一套餐） | 英文表达结构与可选范围 |
 | --- | --- | --- |
 | **1. `<调性与页面形态>`** | 按当前页面承担的真实角色定调；完整落地页长图须写明“从顶栏到页脚的桌面纵向长图”，防止被画成手机屏或海报 | 工作台与数据大盘：`Sleek, high-craft SaaS dashboard` / `Crisp modern analytics workspace`<br>开发与诊断工具：`Minimal, precision developer workbench`<br>品牌官网首屏：`High-taste modern landing page hero`<br>完整桌面落地页长图（`1024x1536`）：`Full-length desktop landing page UI design (1024x1536 vertical scroll view from top navbar to footer)`<br>独立模块：`Focused UI component module` |
-| **2. `<画布底色范围与无彩色骨架>`** | **新建项目**按产品气质在纯净白、暖亚麻纸白、冷石白或深邃炭黑/曜石黑等低彩度底色范围内选择，并声明**哑光黑/炭灰交互控件＋中性浅灰辅助元素**；**存量项目**直接填既有底色与视觉变量 | 新建浅色／画报底色范围：`Spacious <pure-white / warm archival paper / cool stone-white / soft sand-linen> canvas with matte-black active controls and soft neutral-gray secondary elements`<br>新建深色／影院底色范围：`Deep <obsidian / carbon-slate / matte-espresso> canvas with subtle hairline borders and muted gray secondary elements`<br>存量项目继承：`Existing <存量底色描述> canvas preserving the project's <存量主辅色与组件特征> visual tokens` |
+| **2. `<画布底色范围与骨架>`** | **新建项目**按品牌气质从纯白（`#FFFFFF`）、冷中性灰（`#F2F2F2` / `#FAFAFA`）、纯黑（`#000000`）或暖纸/亚麻/微色相底色中任选其一，并声明**深墨/主色交互控件＋柔浅灰辅助元素**；**存量项目**直接填既有底色与视觉变量 | 新建浅色／画报底色范围：`Spacious <pure white #FFFFFF / cool neutral #F2F2F2 / warm paper / sand-linen / subtle domain-tinted> canvas with refined dark-ink active controls and soft muted-gray secondary elements`<br>新建深色／影院底色范围：`Deep <pure black #000000 / obsidian #0A0A0C / carbon-slate> canvas with subtle tonal surface elevation and muted gray secondary elements`<br>存量项目继承：`Existing <存量底色描述> canvas preserving the project's <存量主辅色与组件特征> visual tokens` |
 | **3. `<导航与主体布局结构>`** | 工作区按浏览顺序选结构，不默认套 Bento 卡片墙；落地页按 [说服型骨架](direction-persuasion.md) 选首屏骨架与跨屏节奏，不默认左右对半切分 | 工作区结构：`a slim icon rail and open analytical workspace` / `a compact left sidebar and asymmetric modules` / `a narrow left queue and continuous right inspection stage` / `an unboxed flow structured by 1px hairline dividers`<br>落地页多样首屏与跨屏结构：`centered sculptural hero object with generous surrounding space` / `full-bleed editorial visual stage with overlaid display typography` / `oversized architectural typography spanning the grid` / `product interface or tactile instrument as the hero stage`，向下衔接 `staggered editorial narrative flow, frameless spec list, and signature closing CTA carrier with footer` |
-| **4. `<单个重色锚点与单点高亮范围>`** | 全图只设 **1 处**重色重心（哑光黑或契合产品气质的**低明度浓郁深色区块/主视觉载体**），搭配 **5% 单峰/单点强调色**；或直接沿用存量品牌色 | 单张重色聚焦卡／主视觉载体：`a single <matte-obsidian / deep low-value tone fitting the domain> spotlight card (or hero showcase stage) and subtle <contrasting or tonal modern accent> pills`<br>右侧独立面板＋单柱高亮：`a sleek dark-charcoal <virtual card / inspector> panel and a single <modern accent hue> highlighted peak column`<br>深色通栏点睛区块（长页适用）：`one deep <low-value domain hue> contrast section anchoring the vertical rhythm, with a single <accent hue> primary CTA pill`<br>存量品牌色继承：`one <存量品牌主色描述> focal card with restrained matching highlights` |
+| **4. `<重心载体与单点高亮范围>`** | 浅色工作区优先用 **1 处同源柔浅高亮面块**建立重心；仅暗调主题或实体卡对象才用**低明度深色锚点卡**，搭配 **5% 单峰/单点强调色**；或沿用存量品牌色 | 浅色柔浅重心区（工作区首选）：`one <soft tinted-surface spotlight panel fitting the domain hue> and subtle <clean modern accent> peak highlights`<br>暗调主题／实体卡重心：`a single <matte-obsidian / deep low-value domain tone> spotlight card and a single <modern accent hue> highlighted peak column`<br>深色通栏点睛区块（长页适用）：`one deep <low-value domain hue> contrast section anchoring the vertical rhythm, with a single <accent hue> primary CTA pill`<br>存量品牌色继承：`one <存量品牌主色描述> focal panel with restrained matching highlights` |
 | **5. `<2–3 个图形化微组件>`** | 按页面要回答的问题任选 2–3 项；工作区图表非核心项退回浅灰或斜纹灰，落地页选用契合品类的实样、图解或专属载体 | 工作区数据构件：`one refined primary figure with muted gray decimals` / `vertical pill-shaped capsule charts where most bars are soft diagonal-hatched gray and only one peak bar is highlighted` / `a horizontal segmented capsule bar` / `a circular tick-marked radial dial` / `a clean visual node routing flow` / `compact aligned rows with subtle status pills`<br>落地页叙事与实证构件：`staggered editorial photography and anatomical diagram callouts` / `frameless hairline specification ledger` / `tactile interactive product micro-cards or audio/hardware controls` / `a signature closing CTA block drawn from the product's own world, with a footer in the same visual language` |
 
 - 类比应描述体验或组织方式，而非堆叠风格名。若“杂志”“生活方式”带入无关静物、纸纹或口号，移除歧义，不继续堆修饰词。

@@ -4,9 +4,9 @@ English · [中文](README.zh-CN.md)
 
 An MIT-licensed fork of [Oil UI](https://github.com/oil-oil/oil-ui), preserving upstream design exploration, comparison, screenshot/recording and review workflows. **Not official Oil UI Pro**, with no private Pro source or claim of one-to-one equivalence.
 
-Upstream version `0.34.5` with independent extension `craft-ux.5`. Installation uses the merged `main` branch.
+Upstream version `0.35.2` with independent extension `craft-ux.6`. Installation uses the merged `main` branch.
 
-The update at `b706300` adds a shorter design workflow, improved screenshot diagnostics and image-request recovery guidance. Craft examples and Fork update protection remain available. Screenshot warnings use 3:1 for normal text and 2.5:1 for large text, including 3:1 for small text and placeholders. The effect of the upstream 4.5:1 exception was measured on the workbench and component gallery. [Validation](docs/VALIDATION.md#2026-11-21-上游-0345-同步候选)
+The update at `3d2c720` bundles the Oil Motion Effect companion and improves static-image comparisons, screenshot diagnostics and image-tool preferences. The screenshot tool now uses upstream warning thresholds: 4.5:1 for text below 14px and placeholders, 3:1 for other normal text, and 2.5:1 for large text. Using Oil image credits requires authorization for the current task. [Validation](docs/VALIDATION.md#2026-12-08-上游-0352-同步候选)
 
 ## Available work
 
@@ -40,7 +40,7 @@ python -m unittest discover -s tests -p 'test_fork_update.py' -v
 python -m unittest discover -s tests -p 'test_review_packet.py' -v
 ```
 
-Historical evidence includes **23 focused tests** and the later **7/7 workbench tests** with overlapping coverage, plus HTTP/WebGL and independent visual checks at their recorded commits. The 0.34.5 sync verifies the affected screenshot and image generation tools. [Validation](docs/VALIDATION.md#2026-11-21-上游-0345-同步候选)
+Historical evidence includes **23 focused tests** and the later **7/7 workbench tests** with overlapping coverage, plus HTTP/WebGL and independent visual checks at their recorded commits. The 0.35.2 sync verifies the affected screenshot, comparison and image tools and reuses the companion's motion evidence. [Validation](docs/VALIDATION.md#2026-12-08-上游-0352-同步候选)
 
 ## Attribution
 
