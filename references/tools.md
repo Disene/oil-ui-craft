@@ -38,6 +38,7 @@ node <skill>/scripts/shoot.mjs index.html --size desktop,mobile --out shots
 | 只看改过的局部组件或区域 | `--selector ".card"`，自动滚入视口并只截该元素区域 |
 | 页面本来就用 URL 参数切视图 | `index.html --param tab --states queue,points --out shots`，如 `?tab=points` |
 | 一次取多个交互态并命名 | `--steps "open: click .open" --steps "submit: click .open; fill #name 内容; click .submit" --out shots`；各组重新打开页面，组内写全入口步骤 |
+| 核对键盘焦点的外环间距 | `--focus-check --steps "key Tab; key Tab"`，按目标在实际 Tab 顺序里调整步骤 |
 | 需要核对长页滚动动效 | `--frames 8 --steps "scroll 600; scroll 600; scroll 600"`，按页面长度多写几步；录屏条件见上文 |
 | 精准还原时按需辅助对照 | `--compare 参考.png --size <参考逻辑视口>`；生图适配不强制像素差分 |
 | 给用户指出问题：在元素上画框、标编号 | `--mark "1=.page-head .btn; 2=.toggle-row"` |
@@ -48,6 +49,10 @@ node <skill>/scripts/shoot.mjs index.html --size desktop,mobile --out shots
 用真实视图或命名动作组合批，生成具名 PNG 和单份 `report.json`（两者合用时每视图跑全套动作）。交互须从真实入口走到结果并验证刷新读回与失败恢复，不能执行则写明未验证。完整动作见 `--help`，拿不准先加 `--dry-run`。
 
 本地路径和 `file:///` 均保留查询参数与锚点（含 `?`/`&`/`#` 时整体加引号），参数合并顺序为原地址 → `--query` 覆盖 → `--states` 覆盖。
+
+### 焦点截图
+
+对受影响路径用 `--focus-check --size desktop,mobile --steps "focus: key Tab; key Tab"`，从真实入口 Tab 到目标。每张视口图的 `report.json.focusOutline` 记录活动控件与可测的 CSS 描边宽度、间距（单位为 CSS px）。可测外间距超过 4px 时，`lint` 追加 `focusOutlineGap` 提示复核。没有 `:focus-visible` 目标时，或环由原生样式、阴影、伪元素、代理控件等绘制时，报告给出未测状态。核对截图里的真实边界、可见性与遮挡，提示或无提示都不能替代视觉核验。 [焦点设计](craft-interaction.md#焦点轮廓与控件边界)
 
 ### 检索和下载真实素材
 

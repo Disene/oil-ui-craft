@@ -1231,6 +1231,46 @@ h1{margin:40px;height:300px;background:#1e3a8a;animation:rise .3s ease-out both}
                     self.assertIn(expected, issues)
 
 
+    def test_focus_check_reports_only_measurable_loose_keyboard_outlines(self):
+        self.page.write_text('''<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,">
+<style>
+body{margin:24px;background:#fff;color:#222}
+button{padding:12px;border:1px solid #555;border-radius:8px;margin-right:16px}
+button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+#loose:focus-visible{outline-offset:10px}
+#shadow:focus-visible{outline:none;box-shadow:0 0 0 2px #2563eb}
+#proxy{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+#proxy:focus-visible{outline:2px solid #2563eb;outline-offset:10px}
+#proxy:focus-visible+label{outline:2px solid #2563eb}
+</style></head><body>
+<button id="fitted">Fitted</button><button id="loose">Loose</button><button id="shadow">Shadow</button>
+<input type="file" id="proxy"><label for="proxy">Choose file</label>
+</body></html>''', encoding="utf-8")
+        baseline = self.folder / "baseline"
+        self.shoot(baseline, "--steps", "key Tab; key Tab")
+        entry = json.loads((baseline / "report.json").read_text(encoding="utf-8"))[0]
+        self.assertNotIn("focusOutline", entry)
+        self.assertFalse(any(item["rule"] == "focusOutlineGap" for item in entry["lint"]))
+
+        output = self.folder / "focus"
+        self.shoot(output, "--focus-check", "--steps", "fitted: key Tab",
+                   "--steps", "loose: key Tab; key Tab",
+                   "--steps", "shadow: key Tab; key Tab; key Tab",
+                   "--steps", "proxy: key Tab; key Tab; key Tab; key Tab",
+                   "--steps", "idle: wait 0")
+        fitted, loose, shadow, proxy, idle = json.loads((output / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual(fitted["focusOutline"], {"status": "measured", "target": "button#fitted",
+                                                  "widthPx": 2, "offsetPx": 2})
+        self.assertEqual(loose["focusOutline"]["target"], "button#loose")
+        self.assertEqual(loose["focusOutline"]["offsetPx"], 10)
+        self.assertEqual([item["rule"] for item in loose["lint"] if item["rule"] == "focusOutlineGap"],
+                         ["focusOutlineGap"])
+        self.assertEqual(shadow["focusOutline"], {"status": "visual_review_needed", "target": "button#shadow"})
+        self.assertEqual(proxy["focusOutline"], {"status": "visual_review_needed", "target": "input#proxy"})
+        self.assertEqual(idle["focusOutline"], {"status": "no_focus_visible_target"})
+        for entry in (fitted, shadow, proxy, idle):
+            self.assertFalse(any(item["rule"] == "focusOutlineGap" for item in entry["lint"]))
+
     def test_lint_flags_default_patterns(self):
         self.page.write_text('''<!doctype html><html lang="zh"><head><meta charset="utf-8"><link rel="icon" href="data:,"><style>
 body{margin:0;padding:40px;font:16px/1.7 sans-serif;color:#222;background:#fff}

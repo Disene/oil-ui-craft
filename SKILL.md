@@ -73,6 +73,7 @@ Interface & UI/UX design workflow for AI coding agents — establishes a clear v
 | 专门设计、实现或排查动效，如复杂手势、共享元素转场、弹层离场或逐帧复核 | [Oil Motion Effect](skills/oil-motion-effect/SKILL.md)，从任务对应的配方或检查项开始 |
 | 落地页、品牌页、发布页、展览页的滚动动效：要有按内容出场的区块，和至少一段滑动驱动的叙事 | [滚动叙事](references/scroll-narrative.md) |
 | 跨端视口、触控尺寸、窄屏弹窗与键盘遮挡 | [布局与视口](references/layout-and-viewport.md) |
+| 新增或调整可聚焦控件，或排查焦点框悬空、错位和裁切 | [焦点轮廓与控件边界](references/craft-interaction.md#焦点轮廓与控件边界)，以实际键盘路径复核 |
 | 截图工具的其他用法、检索下载素材、拼图对比 | [工具](references/tools.md) |
 
 展示功能特性或业务证据时，先判断内容适不适合用卡片：靠大图和连续排版建立气氛的页面，不强塞卡片。
