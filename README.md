@@ -13,6 +13,7 @@ The update at `b706300` adds a shorter design workflow, improved screenshot diag
 - Task-scoped existing-product, workbench, interaction and bounded review guidance.
 - **19 original patterns**: six spatial card compositions and thirteen interactive studies with real local state changes.
 - SVG flow, Canvas dot field and WebGL gradient implementation, including pause, reduced motion and static CSS fallback. Prior browser verification covered WebGL rendering, context recovery and CSS fallback; this synchronization reuses that evidence.
+- Optional [Oil Motion Effect](skills/oil-motion-effect/SKILL.md) companion from upstream v0.35.2, with CSS-first motion patterns, focused browser checks, and spring timing for gestures that need it. The main Skill links to the bundled files.
 - A playable memory game with ready, playing, mismatch, pause, win, loss and restart states.
 - Optional filename/metadata-blinded screenshot packets and evidence-linked review validation. The tool **does not call a model or certify reviewer independence**.
 - Optional browser journeys, conservative evidence summaries and a guard against replacing this fork with an upstream in-place update.

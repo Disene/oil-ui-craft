@@ -299,3 +299,12 @@ Windows 本机 Python 3.10.11、Node 24.0.1、Google Chrome 156.0.8078.48；未�
 | 静态检查 | 通过 | 两份 JS 的 Node 语法、Git diff、Skill 元数据与本地入口链接均通过。Fork 更新器保持原文件。 |
 
 没有重跑组件全量回归、WebGL、读屏、真机、macOS/Linux 或真实生图和扣费。本轮证据来自主执行者和自动化，候选用于 PR 审阅。本机安装仍为 `0.33.2 / craft-ux.4`。
+
+## 2026-12-08 Oil Motion Effect 按需入口
+
+从上游 `v0.35.2`（`3d2c720373c34b302ca7a53107d089e8a38e6f66`）导入 MIT 配套目录 `skills/oil-motion-effect/`，32 个文件与固定提交相同。主 Skill 和动效指南将复杂手势、共享元素转场、弹层离场和逐帧排查交给这个随仓库分发的入口。普通动效优先使用项目组件和 CSS。当前分支的入口整合基于 `55ecb26`。 [上游配套说明](https://github.com/oil-oil/oil-ui/releases/tag/v0.34.10)
+
+- 本地入口链接检查和根 Skill 验证通过。旧版 `quick_validate.py` 对配套 Skill 的顶层 `compatibility` 字段报错。Agent Skills 规范将其列为可选字段，导入目录保留上游原样。 [Agent Skills 规范](https://agentskills.io/specification#compatibility-field)
+- `motion_check.mjs` 与 `spring.mjs` 的 Node 语法检查通过，`spring.mjs snap --format css` 成功生成 CSS 缓动。
+- Windows Chrome 在 1207×892 和 390×844 上对现有工作台执行「导入 → Escape」。两次均输出 JSON 和逐帧图，记录到进场动画及关闭操作，报告 `issues`、`errors` 为空。主执行者查看了窄屏进场和桌面关闭帧图。证据在本地 `oil-motion-effect-0352/`，覆盖此操作路径的工具接入。
+- 上游 `0.35.2` 的截图诊断、生图偏好与其它同步内容仍待合并判断。付费配套能力仅核对公开版本记录。
