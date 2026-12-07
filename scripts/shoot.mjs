@@ -34,6 +34,7 @@ const HELP = `常用命令：
   --no-sheet            多目标截图时不自动生成 sheet.png
   --mark "1=<选择器>;..." 给匹配的元素画框和编号，另出标注版；不写编号时按顺序编号
   --steps "<动作>"      可写多次，每组从重新打开的页面开始；组名前可写任意文字和冒号："编辑并保存: click .save"
+  --focus-check         配合 --steps "key Tab" 截视口，记录焦点描边；超过 4 CSS px 的外间距提示复核
   --record              每组录屏并留最后一个变化动作的三帧；无名组沿用 record.mp4、motion-start/mid/end.jpg
   --entry               配合 --record 或 --frames，先取帧再打开页面，捕捉首次出场
   --hold <毫秒>         动作结束后再录多久，默认 1200
@@ -265,7 +266,7 @@ if (!args.length || args.includes("--help") || args.includes("-h")) { console.lo
 const opt = { out: "shots", size: "390x844", param: "state", zoom: "1", hold: "1200", wait: "400" };
 const options = [...HELP.matchAll(/^  (--\S+)/gm)].map((m) => m[1]);
 options.push("--label", "--columns", "--frames");
-const booleanOptions = new Set(["full", "thumb", "mask", "sheet", "record", "motion", "entry", "evidence", "dry-run", "force", "no-sheet"]);
+const booleanOptions = new Set(["full", "thumb", "mask", "sheet", "record", "motion", "entry", "evidence", "dry-run", "force", "no-sheet", "focus-check"]);
 const flags = new Set(), stepsInputs = [], positional = [], suppliedOptions = new Set(), stitchInputs = [];
 let lastFlag = null;
 for (let i = 0; i < args.length; i++) {
@@ -398,6 +399,11 @@ if (stitching) {
 }
 if (opt.frames !== undefined && (!/^\d+$/.test(opt.frames) || !Number.isSafeInteger(+opt.frames) || +opt.frames < 2 || +opt.frames > 120)) fail(`--frames 需要 2–120 的整数，收到 ${opt.frames}；例如 page.html --record --frames 8`);
 const captureMotion = flags.has("record") || opt.frames !== undefined;
+const focusCheck = flags.has("focus-check");
+if (focusCheck && (!stepsInputs.length || captureMotion || opt.selector ||
+    ["thumb", "full", "motion", "evidence", "entry"].some((key) => flags.has(key)))) {
+  fail('用 --focus-check 配合 --steps 取普通视口截图，例如 page.html --focus-check --steps "key Tab"');
+}
 if (opt.columns !== undefined && (!/^\d+$/.test(opt.columns) || !Number.isSafeInteger(+opt.columns) || +opt.columns < 1)) fail(`--columns 需要正整数，收到 ${opt.columns}；例如 --stitch before.png --stitch after.png --columns 2`);
 if (opt.columns !== undefined && !stitching && opt.frames === undefined) fail(`--columns 需要配合 --stitch 或 --frames，收到 --columns ${opt.columns}；例如 page.html --record --frames 8 --columns 4`);
 if (flags.has("thumb")) {
@@ -797,8 +803,9 @@ async function check() {
 
 // ---------- 可读性与渲染提示：对比度、过小字号、过紧行高、停在透明 ----------
 // 在页面里运行，不能引用外层变量。
-function lintPage() {
+function lintPage(inspectFocus) {
   const LABELS = {
+    focusOutlineGap: "焦点外描边间距超过 4 CSS px（检查轮廓是否仍贴合当前控件）",
     contrastLow: "文字对比度不达标（14px 以下的小字和占位文字低于 4.5:1，其他文字低于 3:1，大字低于 2.5:1）",
     smallText: "文字小于 11px", tightLeading: "多行正文行高过紧",
     stuck: "首屏有内容停在透明状态（出场动画没触发？）",
@@ -1492,14 +1499,35 @@ function lintPage() {
     }
   }
 
-  return [...found.values()];
+  let focusOutline;
+  if (inspectFocus) {
+    const target = document.activeElement;
+    if (!target || !target.matches(":focus-visible") || !shown(target)) {
+      focusOutline = { status: "no_focus_visible_target" };
+    } else {
+      const name = target.localName + (target.id ? "#" + target.id : "");
+      const style = css(target);
+      const widthPx = parseFloat(style.outlineWidth), offsetPx = parseFloat(style.outlineOffset);
+      if (target.matches("iframe,frame") || target.shadowRoot?.activeElement ||
+          ["none", "hidden", "auto"].includes(style.outlineStyle) || !(widthPx > 0) ||
+          style.clipPath !== "none" || style.clip !== "auto" ||
+          !(rgba(style.outlineColor).a > 0) || opacity(target) <= 0.05) {
+        focusOutline = { status: "visual_review_needed", target: name };
+      } else {
+        focusOutline = { status: "measured", target: name, widthPx, offsetPx };
+        if (offsetPx > 4) add("focusOutlineGap", target, `outline-offset ${offsetPx}px`);
+      }
+    }
+  }
+  return { hints: [...found.values()], focusOutline };
 }
 
 async function lint() {
   try {
-    return await evaluate(`(${lintPage.toString()})()`);
+    return await evaluate(`(${lintPage.toString()})(${focusCheck})`);
   } catch (error) {
-    return [{ rule: "lintError", label: "可读性检查没跑完", count: 1, examples: [error.message.slice(0, 160)] }];
+    return { hints: [{ rule: "lintError", label: "可读性检查没跑完", count: 1, examples: [error.message.slice(0, 160)] }],
+      ...(focusCheck ? { focusOutline: { status: "unavailable" } } : {}) };
   }
 }
 const lintLine = (items) => items.map((i) => `${i.label} ${i.count} 处（${i.examples.join("，")}）`).join("；");
@@ -2536,8 +2564,9 @@ async function captureBatch(selectedStates, selectedZooms, selectedGroups, useMa
         const animationWaitMs = await prepare();
         const note = flags.has("full") && !selector ? await fullPageNote() : "";
         await screenshot(file, flags.has("full"), selector ? await selectorClip() : thumb ? { x: 0, y: 0, width: w, height: h, scale: 0.5 } : null);
-        const issues = await check(), hints = thumb ? [] : await lint();
-        entry = { file: basename(file), ...meta, ...(thumb ? { thumb: true } : {}), animationWaitMs, issues, lint: hints, ...(note ? { note } : {}) };
+        const issues = await check(), { hints, focusOutline } = thumb ? { hints: [] } : await lint();
+        entry = { file: basename(file), ...meta, ...(thumb ? { thumb: true } : {}), animationWaitMs, issues,
+          lint: hints, ...(focusOutline ? { focusOutline } : {}), ...(note ? { note } : {}) };
         lines.push(`${basename(file)}${issues.length ? "  ⚠ " + issues.join("；") : ""}${hints.length ? "  ◇ 可读性提示：" + lintLine(hints) : ""}`);
         report.push(entry); shots.push({ path: file, label: state || "page" });
         if (batchMode) targetShots.push({ path: file, label: [meta.name, state, suffix].filter(Boolean).join(" · ") });

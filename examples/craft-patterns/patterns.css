@@ -2,4 +2,4 @@
 
 /* Very narrow effective widths, including 200% CSS zoom. */
 .ring{width:min(142px,100%);max-width:100%}.quota-body>div{min-width:0;max-width:100%}.price{flex-wrap:wrap}.pattern button{max-width:100%}.drop{padding:12px}.segments{flex-wrap:wrap}
-.drop{position:relative}.drop input[type=file]{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden}.drop label{display:inline-block;padding:8px 12px;border:1px solid #b9c8c1;border-radius:7px;justify-self:start;cursor:pointer;min-height:42px}.drop:focus-within{outline:3px solid #356cce;outline-offset:0}
+.drop{position:relative}.drop input[type=file]{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden}.drop label{display:inline-block;padding:8px 12px;border:1px solid #b9c8c1;border-radius:7px;justify-self:start;cursor:pointer;min-height:42px}.drop input[type=file]:focus-visible+label{outline:3px solid #356cce;outline-offset:0}
