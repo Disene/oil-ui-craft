@@ -2,8 +2,8 @@
 name: oil-ui
 description: "UI/UX design skill for Claude Code, Cursor, Codex & AI coding agents: design, refine, and review frontend interfaces for websites, apps, dashboards, and components with visual direction exploration, 3-direction side-by-side HTML comparison on request, DESIGN.md conflict checks, and real-browser screenshot & lightweight UX review. Defers to oil-ui-pro when installed. 设计、改进和评审网站、App、后台与组件的界面：探索设计方向、按需生成多风格同屏对比页、排查设计规范（DESIGN.md）冲突，并基于真实截图打磨视觉层级；按请求交付对比页、设计说明、设计稿或可运行界面。只负责设计判断，不用于纯业务逻辑、接口构建、无界面变化的代码整理，或改法已完全明确的日常修改（如改文案、调数量、删指定元素、复用现有样式，哪怕带有“优化”字样）。已安装 oil-ui-pro 时交给 oil-ui-pro。"
 metadata:
-  version: "0.34.5"
-  fork_release: "craft-ux.5"
+  version: "0.35.2"
+  fork_release: "craft-ux.6"
   compatibility: "Host-neutral UI/UX design workflow (Claude Code, Cursor, Codex, Windsurf, Cline, Antigravity, OpenCode). Optional style-comparison generator requires Python 3.10+ standard library and a modern browser; optional local screenshot, media, and image helper scripts require Node.js 22+ (with local Chrome/Chromium/Edge for screenshots and optional ffmpeg for video). 核心为宿主中立的文本流程，不依赖其他 Skill 或指定模型；可选风格对比页生成器需 Python 3.10+ 标准库与现代浏览器，本机截图、素材筛选与生图辅助脚本需 Node.js 22+（截图需本机 Chrome/Chromium/Edge，录屏可选配 ffmpeg）。实际视觉验收需要看图能力；交互验收需要可操作环境；独立评审需要隔离上下文且能看图的执行者。"
 ---
 
@@ -25,7 +25,7 @@ Interface & UI/UX design workflow for AI coding agents — establishes a clear v
 - 回复、设计说明和交付说明用用户使用的语言；界面文案用产品面向用户的语言，没有说明时跟随用户。本 Skill 用中文写成，用户用英文时不要因此夹带中文。
 - 用户定下的品牌、参考、页面结构和交互约束优先。项目里的设计文档（包括 Agent 指令文件里写视觉的段落）彼此冲突或和代码对不上时，不强行同时满足，在方向确认时挑明打算按哪份做；没有确认环节时写进交付说明。分清用户要的是借鉴风格、重新设计还是精准还原，不自己换目标。
 - 设计说明、设计稿、原型和可运行的产品是不同的交付物：只要评审时不改文件，只要设计时不改业务代码。
-- 新建界面、多方向探索或存量重塑时，先看宿主生图工具。宿主不可用且本任务已授权使用 Oil 服务时，运行 `node <skill>/scripts/oiloil-image.mjs balance`，余额至少 3 积分才考虑使用，并按实际费用核对。可用时若需确认，把生图选择与方向确认合并。已授权直接推进的任务可使用可用的宿主工具，Oil 积分消费须有单独的任务授权。选用生图时读 [生图设计与还原校准](references/image-ideation.md)，否则按代码流程继续。
+- 需要生图时可读 `node <skill>/scripts/oiloil-image.mjs pref` 了解用户偏好，只有用户明确要求记住或修改时才写入。默认使用可用的宿主生图。用户已授权本任务使用 Oil 积分时，可按偏好考虑 Oil，并查询余额及所选尺寸费用。需确认是否使用 Oil 时，与方向确认合并说明预计积分。详见 [生图设计与还原校准](references/image-ideation.md)。
 - 要留多方向候选、过程截图或中间素材时，位置按 [任务工作区](references/workdir.md)；直接实现单页或改现有代码时写目标文件，不预建过程目录。
 
 | 当前范围 | 怎么走 |
@@ -70,6 +70,7 @@ Interface & UI/UX design workflow for AI coding agents — establishes a clear v
 | 需要图：选素材、生成配图、让图和页面接成一体、3D 与视频 | [素材](references/media.md) |
 | 先生成 UI 设计稿再实现 | [生图设计与还原校准](references/image-ideation.md) |
 | 动效手感、界面过渡、时长 | [动效](references/motion.md) |
+| 专门设计、实现或排查动效，如复杂手势、共享元素转场、弹层离场或逐帧复核 | [Oil Motion Effect](skills/oil-motion-effect/SKILL.md)，从任务对应的配方或检查项开始 |
 | 落地页、品牌页、发布页、展览页的滚动动效：要有按内容出场的区块，和至少一段滑动驱动的叙事 | [滚动叙事](references/scroll-narrative.md) |
 | 跨端视口、触控尺寸、窄屏弹窗与键盘遮挡 | [布局与视口](references/layout-and-viewport.md) |
 | 截图工具的其他用法、检索下载素材、拼图对比 | [工具](references/tools.md) |
