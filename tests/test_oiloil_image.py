@@ -42,6 +42,7 @@ class OiloilImageTests(unittest.TestCase):
                         'size': '1K', 'usage': {'credits': 7, 'balance': 93}}
         self.request_status = {'request_id': 'req-test', 'state': 'completed', 'credits': 7, 'run_id': None}
         self.raw = None
+        self.credits_balance = 93
         self.response_headers = {}
         self.disconnect = self.hang = self.redirect = False
         self.before_response = None
@@ -64,7 +65,7 @@ class OiloilImageTests(unittest.TestCase):
                     owner.before_response()
                 default = (owner.request_status if self.command == 'GET' and self.path.startswith('/v1/requests/')
                            else {'skills': {'oil-ui-pro': {'latest': '99.0.0'}}} if self.path == '/gallery/api/store/versions'
-                           else {'balance': 93} if self.command == 'GET' else owner.payload)
+                           else {'balance': owner.credits_balance} if self.command == 'GET' else owner.payload)
                 data = (owner.raw if owner.raw is not None else json.dumps(default)).encode('utf-8')
                 self.send_response(307 if owner.redirect else owner.status)
                 if owner.redirect:
@@ -300,10 +301,9 @@ class OiloilImageTests(unittest.TestCase):
                 self.assertEqual(body['reference_image'], f'data:{mime};base64,{base64.b64encode(data).decode()}')
 
     def test_invalid_reference_and_local_output_fail_before_request(self):
-        (self.cwd / 'large.png').write_bytes(PNG + b'\0' * (2 * 1024 * 1024))
         (self.cwd / 'invalid.png').write_bytes(b'<not an image>')
         (self.cwd / 'blocked').write_text('file', encoding='utf-8')
-        for args, code in ((['--ref', 'large.png'], 2), (['--ref', 'invalid.png'], 2),
+        for args, code in ((['--ref', 'invalid.png'], 2),
                            (['--ref', 'missing.png'], 1), (['--ref', '.'], 2),
                            (['--out', 'blocked/file.png'], 1), (['--out', str(self.cwd)], 2)):
             with self.subTest(args=args):
@@ -977,6 +977,129 @@ fs.rename = async (oldPath, newPath) => {
         self.assertEqual(after.st_ino, before.st_ino)
         self.assertEqual(self.requests, [])
 
+    def test_preflight_merges_pref_login_and_balance(self):
+        # 1) pref=oiloil + 已登录：单次命令合并返回偏好、登录态与余额
+        self.assertEqual(self.call('pref', 'set', 'oiloil').returncode, 0)
+        r1 = self.call('preflight', '--json')
+        self.assertEqual(r1.returncode, 0, r1.stderr)
+        data1 = json.loads(r1.stdout)
+        self.assertEqual(data1, {'pref': 'oiloil', 'logged_in': True, 'balance': {'status': 'ok', 'balance': 93}})
+        self.assertEqual(len([req for req in self.requests if req['path'] == '/v1/credits']), 1)
+
+        # 2) pref=host 时默认跳过远端余额查询（0 次 /v1/credits 请求）
+        self.requests.clear()
+        self.assertEqual(self.call('pref', 'set', 'host').returncode, 0)
+        r2 = self.call('preflight', '--json')
+        self.assertEqual(r2.returncode, 0, r2.stderr)
+        self.assertEqual(json.loads(r2.stdout), {'pref': 'host', 'logged_in': True, 'balance': {'status': 'skipped', 'reason': 'pref_host', 'balance': None}})
+        self.assertEqual(self.requests, [])
+
+        # 3) 未登录时直接返回 unauthenticated，不发起请求
+        self.assertEqual(self.call('pref', 'clear').returncode, 0)
+        no_tok = dict(self.env, OIL_TOKEN='', XDG_CONFIG_HOME=str(self.cwd / 'empty-cfg'), APPDATA=str(self.cwd / 'empty-cfg'))
+        r3 = subprocess.run([NODE, str(SCRIPT), 'preflight', '--json'], cwd=self.cwd, env=no_tok, capture_output=True, text=True, timeout=15, encoding='utf-8')
+        self.assertEqual(r3.returncode, 0, r3.stderr)
+        self.assertEqual(json.loads(r3.stdout), {'pref': 'unset', 'logged_in': False, 'balance': {'status': 'unauthenticated', 'balance': None}})
+        self.assertEqual(self.requests, [])
+
+        # 4) 文本输出与参数校验
+        self.assertEqual(self.call('pref', 'set', 'host').returncode, 0)
+        r4 = self.call('preflight')
+        self.assertEqual(r4.returncode, 0, r4.stderr)
+        self.assertIn('生图偏好：host', r4.stdout)
+        self.assertIn('已跳过', r4.stdout)
+        self.assertEqual(self.call('balance', '--json').returncode, 2)
+        self.assertEqual(self.call('preflight', 'extra').returncode, 2)
+
+
+    def test_preflight_host_image_route_matrix(self):
+        cases = [
+            ('oiloil', True, 93, 'yes', 'ask'),
+            ('oiloil', True, 93, 'no', 'ask'),
+            ('oiloil', True, 2, 'yes', 'host'),
+            ('oiloil', True, 2, 'no', 'prompt-only'),
+            ('oiloil', False, None, 'yes', 'host'),
+            ('oiloil', False, None, 'no', 'prompt-only'),
+            ('host', True, 93, 'yes', 'host'),
+            ('host', True, 93, 'no', 'ask'),
+            ('host', True, 1, 'no', 'prompt-only'),
+            ('host', False, None, 'yes', 'host'),
+            ('host', False, None, 'no', 'prompt-only'),
+            ('unset', True, 93, 'yes', 'host'),
+            ('unset', True, 93, 'no', 'ask'),
+            ('unset', False, None, 'yes', 'host'),
+            ('unset', False, None, 'no', 'prompt-only'),
+            ('unset', True, 1, 'yes', 'host'),
+            ('unset', True, 1, 'no', 'prompt-only'),
+        ]
+        pref_file = self.cwd / 'config/oil/preferences.json'
+        for pref, logged, bal, host, expected in cases:
+            with self.subTest(pref=pref, logged=logged, bal=bal, host=host):
+                self.call('pref', 'clear')
+                if pref != 'unset': self.assertEqual(self.call('pref', 'set', pref).returncode, 0)
+                env = dict(self.env)
+                if not logged: env['OIL_TOKEN'] = ''
+                self.credits_balance = 93 if bal is None else bal
+                self.requests.clear()
+                saved = pref_file.read_bytes() if pref_file.exists() else None
+                r = subprocess.run([NODE, str(SCRIPT), 'preflight', '--host-image', host, '--json'], cwd=self.cwd, env=env, capture_output=True, text=True, timeout=15, encoding='utf-8')
+                self.assertEqual(r.returncode, 0, r.stderr)
+                data = json.loads(r.stdout)
+                self.assertEqual(data['pref'], pref)
+                self.assertEqual(data.get('route'), expected, data)
+                self.assertIn('notice', data)
+                if expected == 'ask':
+                    self.assertIn('本次任务已授权', data['notice'])
+                    self.assertNotIn('pref set', data['notice'])
+                if pref == 'unset' and host == 'yes':
+                    self.assertEqual(data['balance']['reason'], 'host_available')
+                    self.assertEqual(self.requests, [])
+                self.assertEqual(pref_file.read_bytes() if pref_file.exists() else None, saved)
+                self.credits_balance = 93
+        self.call('pref', 'set', 'oiloil')
+        r = self.call('preflight', '--host-image', 'yes')
+        self.assertIn('生图路由：ask', r.stdout)
+        self.assertEqual(self.call('preflight', '--host-image', 'maybe', '--json').returncode, 2)
+        self.assertEqual(self.call('balance', '--host-image', 'yes').returncode, 2)
+
+    def test_compute_route_full_matrix_via_node_import(self):
+        script = '''
+            import assert from 'node:assert/strict';
+            import { computeRoute } from './scripts/oiloil-image.mjs';
+
+            const routes = [
+                ['oiloil', { status: 'ok', balance: 3 }, 'yes', 'ask'],
+                ['oiloil', { status: 'ok', balance: 2 }, 'yes', 'host'],
+                ['oiloil', { status: 'rate_limited', balance: null }, 'yes', 'host'],
+                ['oiloil', { status: 'error', balance: null }, 'no', 'prompt-only'],
+                ['unset', { status: 'ok', balance: 93 }, 'yes', 'host'],
+            ];
+            for (const [pref, balance, hostImage, expected] of routes) {
+                const result = computeRoute(pref, { loggedIn: true, balance, hostImage });
+                assert.equal(result.route, expected);
+                assert.doesNotMatch(result.notice, /pref set|登录失效/);
+                if (expected === 'ask') assert.match(result.notice, /本次任务已授权/);
+            }
+            console.log('OK');
+        '''
+        r = subprocess.run([NODE, '--input-type=module', '-e', script], cwd=ROOT, capture_output=True, text=True, timeout=15, encoding='utf-8')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.strip(), 'OK')
+
+    def test_reference_transcode_failure_reports_reason_not_read_error(self):
+        import struct, zlib
+        def chunk(tag, data):
+            c = struct.pack('>I', len(data)) + tag + data
+            return c + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
+        png = (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 8000, 6000, 8, 6, 0, 0, 0))
+               + chunk(b'IDAT', zlib.compress(b'\x00' + b'x'*100)) + chunk(b'tEXt', b'p\x00' + b'x'*(2*1024*1024)) + chunk(b'IEND', b''))
+        f = self.cwd / 'broken-big.png'; f.write_bytes(png)
+        env = dict(self.env, CHROME_PATH=str(self.cwd / 'no-such-chrome'))
+        result = subprocess.run([NODE, str(SCRIPT), 'image', '<改>', '--ref', str(f)], cwd=self.cwd, env=env, capture_output=True, text=True, timeout=30, encoding='utf-8')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('自动转码失败', result.stderr, result.stderr)
+        self.assertNotIn('无法读取参考图', result.stderr)
+        self.assertEqual(self.requests, [])
 
 if __name__ == '__main__':
     unittest.main()
