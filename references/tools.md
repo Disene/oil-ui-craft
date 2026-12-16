@@ -31,9 +31,19 @@
 node <skill>/scripts/shoot.mjs index.html --size desktop,mobile --out shots
 ```
 
+需要首屏、整页与评审素材一起看时，只跑这一条：
+
+```text
+node <skill>/scripts/shoot.mjs index.html --size desktop,desktop:full,mobile --review-pack --out shots
+```
+
+静态截图默认智能快结算（不放宽 `lint`，显式传 `--wait` 时按指定时长等待）；正常截图保持 PNG 原图，视觉评审优先读 `--review-pack` 生成的单边 ≤1600px 轻量 WebP 评审图，体积远小于原图且更利于多模态读图。
+
 | 要什么 | 加上 |
 | --- | --- |
 | 按任务设备取标准视口 | 跨端用 `index.html --size desktop,mobile --out shots`；单端用 `--size mobile` 或 `--size desktop`（省略尺寸默认手机；只看整体可加 `--thumb`） |
+| 验收布局稳定性和键盘操作 | `--size desktop,mobile --audit`，另开弱网无缓存页面，原页按 Tab 走查。配合 `--steps` 只执行一次动作，加载与交互分别取 CLS，较高值及明细见 `report.json` 的 `audit` |
+| 同一次页面打开内同时截视口、整页与评审图 | `--size desktop,desktop:full,mobile --review-pack`（原图保持 PNG，另出单边 ≤1600px 的轻量 WebP 评审图） |
 | 一次截完多个候选并出并排图 | 直接传候选目录（如 `explore`）或多个 HTML 文件，同一次浏览器会话截完并自动出 `sheet.png` |
 | 只看改过的局部组件或区域 | `--selector ".card"`，自动滚入视口并只截该元素区域 |
 | 页面本来就用 URL 参数切视图 | `index.html --param tab --states queue,points --out shots`，如 `?tab=points` |
@@ -44,13 +54,16 @@ node <skill>/scripts/shoot.mjs index.html --size desktop,mobile --out shots
 | 给用户指出问题：在元素上画框、标编号 | `--mark "1=.page-head .btn; 2=.toggle-row"` |
 | 看清一段过渡 | `--frames 8 --steps "click .open"`，只出带时间的序列图；录屏条件见上文 |
 | 把几张图拼成一张对比图，不需要页面 | `--stitch a.png --label 修改前 --stitch b.png --label 修改后` |
+| 把页面与参考稿并排比差异 | `--size <与参考图同逻辑尺寸> --compare ref.png`（参考图是整页长图时用 `--size desktop:full` 单独跑；不要拿长图同时比手机与 900px 首屏） |
 | 按共有元素统一比例并裁同一区域 | `--stitch a.png --match-width 240 --stitch b.png --match-width 300 --crop "0,0,800,600"`；以首图元素宽为准，裁切坐标在统一比例后；已知倍数时各图改用 `--scale`，完整写法见 `--help` |
 
-用真实视图或命名动作组合批，生成具名 PNG 和单份 `report.json`（两者合用时每视图跑全套动作）。交互须从真实入口走到结果并验证刷新读回与失败恢复，不能执行则写明未验证。完整动作见 `--help`，拿不准先加 `--dry-run`。
+用真实视图或命名动作组合批，生成具名 PNG 和单份 `report.json`（两者合用时每视图跑全套动作）。完整动作见 `--help`，拿不准先加 `--dry-run`。
 
 本地路径和 `file:///` 均保留查询参数与锚点（含 `?`/`&`/`#` 时整体加引号），参数合并顺序为原地址 → `--query` 覆盖 → `--states` 覆盖。
 
 ### 焦点截图
+
+`--audit` 走查页面的 Tab 路径和布局偏移，`--focus-check` 检查指定步骤落到的控件轮廓。两者可与 `--steps` 同用。截图工具在 500 CSS px 以下（含 500）模拟触控，桌面窄弹窗和侧栏应在实际桌面宿主复核输入方式和仅悬停提示。
 
 对受影响路径用 `--focus-check --size desktop,mobile --steps "focus: key Tab; key Tab"`，从真实入口 Tab 到目标。每张视口图的 `report.json.focusOutline` 记录活动控件与可测的 CSS 描边宽度、间距（单位为 CSS px）。可测外间距超过 4px 时，`lint` 追加 `focusOutlineGap` 提示复核。没有 `:focus-visible` 目标时，或环由原生样式、阴影、伪元素、代理控件等绘制时，报告给出未测状态。核对截图里的真实边界、可见性与遮挡，提示或无提示都不能替代视觉核验。 [焦点设计](craft-interaction.md#焦点轮廓与控件边界)
 
@@ -81,10 +94,11 @@ node <skill>/scripts/curate-media.mjs fetch T2 --maps all --resolution 1k --dir 
 
 确需自写 Puppeteer/Playwright 脚本时，加 `--use-mock-keychain --password-store=basic` 并用临时用户数据目录，避免 macOS 反复弹钥匙串授权。
 
-标准截图（非 `--thumb`）在 `report.json` 中记录 `issues` 和 `lint`。对比度按上游提示：小于 14px 的文字及输入框占位符低于 4.5:1，其余普通文字低于 3:1，大字低于 2.5:1。位置、字号、边框/阴影、卡片、状态和字重等提示结合真实截图与项目规范核对。品牌色、状态语义和项目规定的组件边界按实际需要保留。401/404 等非画面问题记入交付。
+标准截图（非 `--thumb`）在 `report.json` 中记录 `issues` 和 `lint`。对比度按上游提示：小于 14px 的文字及输入框占位符低于 4.5:1，其余普通文字低于 3:1，大字低于 2.5:1。位置、字号、数字对齐、键盘可聚焦性、仅悬停操作、边框/阴影、卡片、状态和字重等提示结合真实截图与项目规范核对。品牌色、状态语义和项目规定的组件边界按实际需要保留。401/404 等非画面问题记入交付。
 
 ## 写可操作的小样
 
 方向探索阶段的首屏不做交互，用不到这一节；选定方向后做完整页面时再用。存量项目优先沿用已安装的组件库、图标库、样式体系与技术栈。新建项目按用户约束、技术栈和主要交互选择组件基础，原生控件、轻量基础组件或完整组件库均可，不强制引入完整库；已有工程或交付约定优先于下面的独立 HTML 小样做法。
 
 独立小样不额外引入构建链，用原生脚本或轻量库实现真实的筛选、切换与详情交互。正式入口 HTML 的本地依赖放到同目录的 `vendor/` 再引用，过程小样及其依赖才放任务目录。
+\n`--compare` 只对每个尺寸的**主截图**比对（不含 `desktop:full` 附带的整页图）；参考图与目标尺寸不匹配时只比重叠部分并在结果里提示高度差。需要整页对照时单独跑 `--size desktop:full --compare <长图>`。

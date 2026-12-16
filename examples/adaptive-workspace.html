@@ -28,7 +28,9 @@ select{appearance:none;padding-right:36px;background-image:url("data:image/svg+x
 .accountrow{display:grid;grid-template-columns:44px minmax(125px,1fr) 105px 82px 168px;align-items:center;gap:10px;border-bottom:1px solid var(--line);min-height:62px;padding:8px 10px}
 .accountrow:last-child{border-bottom:none}.accountrow.is-current{background:#f1f4fa}.accountrow.is-checked .selection{background:#e6efff}
 .selection{display:grid;place-items:center;align-self:stretch;margin:-8px -10px;padding:8px 10px}
-.selection input{height:18px;width:18px;accent-color:var(--blue)}.namebtn{border:0;background:transparent;text-align:left;padding:0;font-weight:700;overflow-wrap:anywhere;min-width:0}
+.selection input{height:18px;width:18px;accent-color:var(--blue)}
+.selection input:checked:focus-visible{outline-color:var(--ink)}
+.namebtn{border:0;background:transparent;text-align:left;padding:0;font-weight:700;overflow-wrap:anywhere;min-width:0}
 /* Account names are buttons, not links: use colour and row emphasis, not blanket underlines. */
 .namebtn:hover{color:#1e53c5;text-decoration:none}
 .accountrow:hover:not(.is-current){background:#f6f9ff}
