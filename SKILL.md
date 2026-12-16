@@ -47,7 +47,7 @@ Interface & UI/UX design workflow for AI coding agents — establishes a clear v
 | 页面实际任务 | 多交什么 |
 | --- | --- |
 | 说服、品牌表达、发布或展览 | 从 [说服型骨架](references/direction-persuasion.md) 选一个首屏骨架，骨架定了再写文案 |
-| 处理对象的工具与后台，浏览与挑选内容的页面 | 首屏优先呈现主要对象和操作，密度与层级沿用项目组件与设计变量。按需参考 [工作区与存量项目](references/craft-workspaces.md) |
+| 处理对象的工具与后台，浏览与挑选内容的页面 | 首屏优先呈现主要对象和操作，按真实容器和任务决定 [界面密度](references/visual-language.md#界面密度)。按需参考 [工作区与存量项目](references/craft-workspaces.md) |
 | 小游戏、抽奖、计时养成或强手感操控 | 先读 [游玩](references/play.md) 的对象与状态盘点 |
 
 ## 什么时候加深
