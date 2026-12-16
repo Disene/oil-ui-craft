@@ -48,7 +48,7 @@ pref 说明：
   保存在与 config.json 同目录的 preferences.json，不读取或修改 config.json。
 
 preflight 说明：
-  单次合并返回生图偏好（pref）、登录态与余额（pref 为 host 且有宿主生图时跳过远端余额查询）。
+  单次合并返回生图偏好（pref）、登录态与余额（选择宿主生图时跳过远端余额查询）。
   --host-image yes|no   宿主是否具备原生生图能力；传入时输出 route 与可转述的 notice。
   --json                以 JSON 格式输出结果
 
@@ -514,24 +514,19 @@ async function saveImage(result, opts, recovery) {
 export function computeRoute(pref, { loggedIn = false, balance = null, hostImage } = {}) {
   const usable = Boolean(loggedIn && balance?.status === 'ok' && typeof balance.balance === 'number' && balance.balance >= 3);
   const host = hostImage === 'yes';
-  if (pref === 'oiloil') {
-    if (usable) return { route: 'oiloil', notice: '' };
-    if (host) return { route: 'host', notice: 'oiloil 余额不足或登录失效，已回退宿主生图（不改偏好）；可在账户页核对后继续。' };
-    return { route: 'prompt-only', notice: `oiloil 不可用且无宿主生图，仅输出提示词。可运行 ${LOGIN} 登录启用，或在 ${ACCOUNT} 充值。` };
+  if (host && pref !== 'oiloil') return { route: 'host', notice: '' };
+  if (usable) {
+    return { route: 'ask', notice: 'Oil 生图会使用积分。请核对所选尺寸的费用，确认本次任务已授权后再生成。' };
   }
-  if (pref === 'host') {
-    if (host) return { route: 'host', notice: '' };
-    if (usable) return { route: 'ask', notice: '偏好为 host 但当前宿主无原生生图能力；oiloil 已登录可用（耗积分），请确认本任务是否改用 oiloil，未确认前不要生成。' };
-    return { route: 'prompt-only', notice: `无宿主生图且 oiloil 不可用，仅输出提示词。可运行 ${LOGIN} 登录启用。` };
+  if (host) {
+    return { route: 'host', notice: '当前无法确认 Oil 生图可用，改用宿主生图。可查看余额查询状态。' };
   }
-  if (usable && host) return { route: 'ask', notice: `oiloil 与宿主生图均可用，请用户二选一并落盘：oiloil 耗积分但稳定性略好，宿主不耗 Oil 积分；选后运行 pref set oiloil 或 pref set host（随时可改）。` };
-  if (usable) return { route: 'ask', notice: '仅 oiloil 可用，请确认后使用（耗积分）；未确认前不要生成。' };
-  if (host) return { route: 'host', notice: '' };
-  return { route: 'prompt-only', notice: `oiloil 与宿主生图均不可用，仅输出提示词。可运行 ${LOGIN} 登录启用。` };
+  return { route: 'prompt-only', notice: '当前无可用的生图工具，可以先用已有素材或代码推进。' };
 }
 
 async function preflightBalance(pref, token, timeoutMs, hostImage) {
   if (pref === 'host' && hostImage !== 'no') return { status: 'skipped', reason: 'pref_host', balance: null };
+  if (pref === 'unset' && hostImage === 'yes') return { status: 'skipped', reason: 'host_available', balance: null };
   if (!token) return { status: 'unauthenticated', balance: null };
   try {
     const res = await fetch(`${apiRoot()}/v1/credits`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(timeoutMs), redirect: 'error' });
@@ -551,7 +546,7 @@ async function handlePreflight(opts) {
   const routeInfo = opts['host-image'] ? computeRoute(pref, { loggedIn, balance, hostImage: opts['host-image'] }) : null;
   if (opts.json) { console.log(JSON.stringify({ pref, logged_in: loggedIn, balance, ...(routeInfo || {}) }, null, 2)); return; }
   const prefLabels = { oiloil: 'oiloil（内置生图）', host: 'host（宿主生图）', unset: '未设置（unset）' };
-  const balLabels = { ok: `${balance.balance} 积分`, skipped: '已跳过（偏好为 host）', unauthenticated: '未登录', expired: '登录已失效', rate_limited: '查询受限（HTTP 429）', error: '查询失败（不阻塞）' };
+  const balLabels = { ok: `${balance.balance} 积分`, skipped: '已跳过（选择宿主生图）', unauthenticated: '未登录', expired: '登录已失效', rate_limited: '查询受限（HTTP 429）', error: '查询失败（不阻塞）' };
   console.log(`生图偏好：${prefLabels[pref]}\n登录状态：${loggedIn ? '已登录' : '未登录'}\noiloil 余额：${balLabels[balance.status]}${routeInfo ? `\n生图路由：${routeInfo.route}${routeInfo.notice ? `\n提示：${routeInfo.notice}` : ''}` : ''}`);
 }
 

@@ -3110,6 +3110,35 @@ globalThis.WebSocket=class extends Native {
         self.assertEqual(list(self.profile_root.glob('oil-shoot-*')), [])
         self.assertTrue(any(r.get('failed') for r in json.loads((output / 'report.json').read_text(encoding='utf-8'))))
 
+    def test_disconnect_keeps_completed_screenshot_report(self):
+        preload = self.folder / "disconnect-on-second-screenshot.mjs"
+        preload.write_text("""
+const Native = globalThis.WebSocket;
+let captures = 0;
+globalThis.WebSocket = class extends Native {
+  send(payload) {
+    if (JSON.parse(payload).method === "Page.captureScreenshot" && ++captures === 2) {
+      this.close();
+      return;
+    }
+    return super.send(payload);
+  }
+};
+""", encoding="utf-8")
+        self.page.write_text('<!doctype html><link rel="icon" href="data:,"><button>Continue</button>',
+                             encoding="utf-8")
+        output = self.folder / "partial-disconnect"
+        result = subprocess.run([NODE, str(SCRIPT), str(self.page), "--out", str(output), "--concurrency", "1",
+                                 "--focus-check", "--steps", "first: key Tab", "--steps", "second: key Tab"],
+                                cwd=ROOT, env=dict(self.env, NODE_OPTIONS=f'--import "{preload.as_uri()}"'),
+                                capture_output=True, text=True, timeout=45, encoding="utf-8")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        report = json.loads((output / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual([entry["file"] for entry in report], ["page-first.png", "browser"])
+        self.assertIn("focusOutline", report[0])
+        self.assertTrue(report[1]["failed"])
+        self.assertTrue((output / "page-first.png").is_file())
+
     def test_browser_disconnect_interrupts_steps_and_cleans_frames(self):
         if sys.platform == 'win32':
             self.skipTest('POSIX browser kill wrapper')

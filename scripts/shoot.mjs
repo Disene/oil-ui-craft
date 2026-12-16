@@ -2726,6 +2726,7 @@ const withStateFor = (baseUrl, s) => {
 };
 const withState = (s) => withStateFor(base, s);
 const report = [], lines = [];
+let captureReports = [];
 const usedFiles = new Set();
 const targetShots = [];
 const autoSheet = targets.length > 1 && !flags.has("no-sheet") && (!captureMotion || flags.has("evidence"));
@@ -2752,8 +2753,8 @@ function buildSizeGroups() {
 }
 const sizeGroups = buildSizeGroups();
 saveFatalReport = (error) => {
-  report.push({ file: "browser", failed: true, issues: [...getProblems(), error.message] });
-  writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2));
+  const failure = { file: "browser", failed: true, issues: [...getProblems(), error.message] };
+  writeFileSync(join(out, "report.json"), JSON.stringify([...report, ...captureReports.flat(), failure], null, 2));
 };
 const evidence = flags.has("evidence");
 // One completed item produces one stderr progress line; stdout keeps its existing summary.
@@ -3004,11 +3005,11 @@ async function auditPage(job) {
   return { cls, scores, shifts, partial, keyboard };
 }
 
-async function runCaptureJob(job, parallel) {
+async function runCaptureJob(job, parallel, jobReport) {
   const { w, h, zoom, group, state, suffix, name, primaryFile, primaryReviewFile, primaryIsFull, hasExtraFull, fullFile, fullReviewFile, useMask, meta, candidate } = job;
   const thumb = flags.has("thumb"), settleBudget = thumb ? 300 : 2000;
   const fastStatic = !captureMotion && !flags.has("motion") && !flags.has("entry") && !evidence && !thumb && !suppliedOptions.has("wait");
-  const jobReport = [], jobLines = [], jobTargetShots = [];
+  const jobLines = [], jobTargetShots = [];
   let primaryShot = null, maskedShot = null, entry = null, sharedIssues = null, sharedHints = null, sharedAnimWait = 0;
 
   const prepare = async () => {
@@ -3138,9 +3139,10 @@ async function executeCapturePlan(targetEntries, selectedStates, selectedZooms, 
   // 后台标签页可能不绘制首帧，CLS 验收时逐个前置页面。
   const effectiveConcurrency = workerAttempt === "1" || flags.has("audit") ? 1 : Math.min(maxConcurrency, lanes.length);
   const results = new Array(jobs.length);
+  captureReports = jobs.map(() => []);
 
   if (effectiveConcurrency <= 1) {
-    for (const job of jobs) results[job.index] = await runCaptureJob(job, false);
+    for (const job of jobs) results[job.index] = await runCaptureJob(job, false, captureReports[job.index]);
   } else {
     const extraSessions = [];
     try {
@@ -3152,7 +3154,7 @@ async function executeCapturePlan(targetEntries, selectedStates, selectedZooms, 
           if (li >= lanes.length || transportFailure) break;
           for (const job of lanes[li]) {
             if (transportFailure) break;
-            results[job.index] = await sessionStore.run(sess, () => runCaptureJob(job, true));
+            results[job.index] = await sessionStore.run(sess, () => runCaptureJob(job, true, captureReports[job.index]));
           }
         }
       }));
@@ -3166,6 +3168,7 @@ async function executeCapturePlan(targetEntries, selectedStates, selectedZooms, 
     if (!res) continue;
     report.push(...res.jobReport); lines.push(...res.jobLines); targetShots.push(...res.jobTargetShots);
   }
+  captureReports = [];
   for (const sg of sheetGroups) {
     const shots = sg.jobIndices.map((idx) => results[idx]?.primaryShot).filter(Boolean);
     const masked = sg.jobIndices.map((idx) => results[idx]?.maskedShot).filter(Boolean);
@@ -3263,7 +3266,16 @@ try {
     });
     else skipped("sheet.png", {}, `只收到 ${targetShots.length} 张成功截图，并排图至少需要 2 张`);
   }
-} catch (error) { if (!transportFailure) console.error(`shoot：${error.message}`); process.exitCode = 1; }
+} catch (error) {
+  if (!transportFailure) {
+    console.error('shoot：' + error.message);
+    process.exitCode = 1;
+  }
+}
+if (transportFailure) {
+  await cleanup();
+  process.exit(process.exitCode || 1);
+}
 writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2));
 console.log(`输出目录：${out}`);
 for (const notice of notices) console.log(`- ${notice}`);

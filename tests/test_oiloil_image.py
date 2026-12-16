@@ -1014,7 +1014,8 @@ fs.rename = async (oldPath, newPath) => {
 
     def test_preflight_host_image_route_matrix(self):
         cases = [
-            ('oiloil', True, 93, 'yes', 'oiloil'),
+            ('oiloil', True, 93, 'yes', 'ask'),
+            ('oiloil', True, 93, 'no', 'ask'),
             ('oiloil', True, 2, 'yes', 'host'),
             ('oiloil', True, 2, 'no', 'prompt-only'),
             ('oiloil', False, None, 'yes', 'host'),
@@ -1024,13 +1025,14 @@ fs.rename = async (oldPath, newPath) => {
             ('host', True, 1, 'no', 'prompt-only'),
             ('host', False, None, 'yes', 'host'),
             ('host', False, None, 'no', 'prompt-only'),
-            ('unset', True, 93, 'yes', 'ask'),
+            ('unset', True, 93, 'yes', 'host'),
             ('unset', True, 93, 'no', 'ask'),
             ('unset', False, None, 'yes', 'host'),
             ('unset', False, None, 'no', 'prompt-only'),
             ('unset', True, 1, 'yes', 'host'),
             ('unset', True, 1, 'no', 'prompt-only'),
         ]
+        pref_file = self.cwd / 'config/oil/preferences.json'
         for pref, logged, bal, host, expected in cases:
             with self.subTest(pref=pref, logged=logged, bal=bal, host=host):
                 self.call('pref', 'clear')
@@ -1038,26 +1040,51 @@ fs.rename = async (oldPath, newPath) => {
                 env = dict(self.env)
                 if not logged: env['OIL_TOKEN'] = ''
                 self.credits_balance = 93 if bal is None else bal
+                self.requests.clear()
+                saved = pref_file.read_bytes() if pref_file.exists() else None
                 r = subprocess.run([NODE, str(SCRIPT), 'preflight', '--host-image', host, '--json'], cwd=self.cwd, env=env, capture_output=True, text=True, timeout=15, encoding='utf-8')
                 self.assertEqual(r.returncode, 0, r.stderr)
                 data = json.loads(r.stdout)
                 self.assertEqual(data['pref'], pref)
                 self.assertEqual(data.get('route'), expected, data)
                 self.assertIn('notice', data)
-                if pref == 'host' and host == 'no' and expected == 'ask':
-                    self.assertIn('未确认前不要生成', data['notice'])
+                if expected == 'ask':
+                    self.assertIn('本次任务已授权', data['notice'])
+                    self.assertNotIn('pref set', data['notice'])
+                if pref == 'unset' and host == 'yes':
+                    self.assertEqual(data['balance']['reason'], 'host_available')
+                    self.assertEqual(self.requests, [])
+                self.assertEqual(pref_file.read_bytes() if pref_file.exists() else None, saved)
                 self.credits_balance = 93
         self.call('pref', 'set', 'oiloil')
         r = self.call('preflight', '--host-image', 'yes')
-        self.assertIn('生图路由：oiloil', r.stdout)
+        self.assertIn('生图路由：ask', r.stdout)
         self.assertEqual(self.call('preflight', '--host-image', 'maybe', '--json').returncode, 2)
         self.assertEqual(self.call('balance', '--host-image', 'yes').returncode, 2)
 
     def test_compute_route_full_matrix_via_node_import(self):
-        script = "import {computeRoute} from './scripts/oiloil-image.mjs'; const B=(b)=>({status:'ok',balance:b}); const cases=[['oiloil',true,B(93),'yes','oiloil'],['oiloil',true,B(93),'no','oiloil'],['oiloil',true,B(3),'yes','oiloil'],['oiloil',true,B(2),'yes','host'],['oiloil',true,B(2),'no','prompt-only'],['oiloil',false,null,'yes','host'],['oiloil',false,null,'no','prompt-only'],['host',true,B(93),'yes','host'],['host',true,B(93),'no','ask'],['host',true,B(1),'no','prompt-only'],['host',false,null,'yes','host'],['host',false,null,'no','prompt-only'],['unset',true,B(93),'yes','ask'],['unset',true,B(93),'no','ask'],['unset',false,null,'yes','host'],['unset',false,null,'no','prompt-only'],['unset',true,B(1),'yes','host'],['unset',true,B(1),'no','prompt-only']]; let bad=[]; for(const [p,li,b,h,exp] of cases){const got=computeRoute(p,{loggedIn:li,balance:b,hostImage:h}); if(got.route!==exp) bad.push([p,li,b,h,exp,got]); if(exp==='ask'&&li&&b&&h==='yes'&&!/pref set/.test(got.notice)) bad.push(['notice',p,got.notice]); if(exp==='host'&&p==='oiloil'&&!got.notice) bad.push(['notice-host-fallback',p]); if(p==='host'&&exp==='ask'&&!/未确认前不要生成/.test(got.notice)) bad.push(['host-ask-notice',got.notice]);} console.log(JSON.stringify(bad)); process.exit(bad.length?1:0);"
+        script = '''
+            import assert from 'node:assert/strict';
+            import { computeRoute } from './scripts/oiloil-image.mjs';
+
+            const routes = [
+                ['oiloil', { status: 'ok', balance: 3 }, 'yes', 'ask'],
+                ['oiloil', { status: 'ok', balance: 2 }, 'yes', 'host'],
+                ['oiloil', { status: 'rate_limited', balance: null }, 'yes', 'host'],
+                ['oiloil', { status: 'error', balance: null }, 'no', 'prompt-only'],
+                ['unset', { status: 'ok', balance: 93 }, 'yes', 'host'],
+            ];
+            for (const [pref, balance, hostImage, expected] of routes) {
+                const result = computeRoute(pref, { loggedIn: true, balance, hostImage });
+                assert.equal(result.route, expected);
+                assert.doesNotMatch(result.notice, /pref set|登录失效/);
+                if (expected === 'ask') assert.match(result.notice, /本次任务已授权/);
+            }
+            console.log('OK');
+        '''
         r = subprocess.run([NODE, '--input-type=module', '-e', script], cwd=ROOT, capture_output=True, text=True, timeout=15, encoding='utf-8')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(json.loads(r.stdout), [])
+        self.assertEqual(r.stdout.strip(), 'OK')
 
     def test_reference_transcode_failure_reports_reason_not_read_error(self):
         import struct, zlib
