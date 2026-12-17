@@ -3,7 +3,7 @@ name: oil-ui
 description: "UI/UX design skill for coding agents. Design, refine and review sites, apps and components, including brand direction, typography, links, pickers, interaction states and motion. Defers to oil-ui-pro when installed. 用于新建或改进网站、App、后台与组件。需要判断品牌表现、页面层级、链接与下划线、选择器、焦点或动效时使用。支持多方向对比、设计规范冲突检查、设计稿、可运行界面与实机评审。只负责设计判断，不用于纯业务逻辑、接口构建、无界面变化的代码整理，或改法已完全明确的日常修改（如改文案、调数量、删指定元素、复用现有样式，哪怕带有“优化”字样）。已安装 oil-ui-pro 时交给 oil-ui-pro。"
 metadata:
   version: "0.37.0"
-  fork_release: "craft-ux.10"
+  fork_release: "craft-ux.11"
   compatibility: "Host-neutral UI/UX design workflow (Claude Code, Cursor, Codex, Windsurf, Cline, Antigravity, OpenCode). Optional style-comparison generator requires Python 3.10+ standard library and a modern browser; optional local screenshot, media, and image helper scripts require Node.js 22+ (with local Chrome/Chromium/Edge for screenshots and optional ffmpeg for video). 核心为宿主中立的文本流程，不依赖其他 Skill 或指定模型；可选风格对比页生成器需 Python 3.10+ 标准库与现代浏览器，本机截图、素材筛选与生图辅助脚本需 Node.js 22+（截图需本机 Chrome/Chromium/Edge，录屏可选配 ffmpeg）。实际视觉验收需要看图能力；交互验收需要可操作环境；独立评审需要隔离上下文且能看图的执行者。"
 ---
 
@@ -49,6 +49,8 @@ Interface & UI design workflow for AI coding agents — establishes a clear visu
 | 新建 | 找到用户第一次要辨认的差异和紧接的动作。[让风格随任务变化](references/craft-direction.md#让风格随任务变化)，作品靠轮廓与材质，数据靠比较轴，队列靠优先级和结果 | 换一组长度和状态不同的内容再看。遮住品牌名，首屏还体现哪项产品特征？若可原封不动换个行业，重选主角或构图 |
 | 优化已有界面 | 留下原始画面和完成任务的路径。记住项目的入口、组件、数据与返回约定，复现阻碍用户的那一步 | 用同一内容、宽度、状态对照。核对操作结果、键盘顺序和返回位置。问题来自共用样式时，抽查另一处调用 |
 | 反馈很笼统，例如“不够高级” | 看缩图找主次，看原图找字形、密度和对齐，再亲自操作。按[症状](references/craft-polish.md)选择最可能的原因 | 先试一个能验证原因的变动。若只是颜色、圆角或动效变了，原来的对比、阅读或操作问题还在，回到结构与内容 |
+
+**先决定画面为什么长这样。** 新建与整体视觉改版，先从[构图与辨识度](references/craft-direction.md#动手前取舍构图)选一种主次关系。先想用户如何看、如何操作，再决定形状和颜色。把预想的首屏去色、遮掉标志和大图，若只剩一套可以换行业的容器，改动内容的比例、顺序或操作位置。保留确实加速工作的常规布局。局部修复不额外探索。
 
 **先核对依据。** 主图标注、联动对比、历史入口或跟随数据变化的动画，先核实所需素材、字段和能力。缺少依据时给一个用现有内容就能实现的版本。提议新增能力要说明条件，别把设想写成已有事实。
 
