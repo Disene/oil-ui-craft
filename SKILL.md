@@ -3,7 +3,7 @@ name: oil-ui
 description: "UI/UX design skill for coding agents. Design, refine and review sites, apps and components, including brand direction, typography, links, pickers, interaction states and motion. Defers to oil-ui-pro when installed. 用于新建或改进网站、App、后台与组件。需要判断品牌表现、页面层级、链接与下划线、选择器、焦点或动效时使用。支持多方向对比、设计规范冲突检查、设计稿、可运行界面与实机评审。只负责设计判断，不用于纯业务逻辑、接口构建、无界面变化的代码整理，或改法已完全明确的日常修改（如改文案、调数量、删指定元素、复用现有样式，哪怕带有“优化”字样）。已安装 oil-ui-pro 时交给 oil-ui-pro。"
 metadata:
   version: "0.37.0"
-  fork_release: "craft-ux.12"
+  fork_release: "craft-ux.13"
   compatibility: "Host-neutral UI/UX design workflow (Claude Code, Cursor, Codex, Windsurf, Cline, Antigravity, OpenCode). Optional style-comparison generator requires Python 3.10+ standard library and a modern browser; optional local screenshot, media, and image helper scripts require Node.js 22+ (with local Chrome/Chromium/Edge for screenshots and optional ffmpeg for video). 核心为宿主中立的文本流程，不依赖其他 Skill 或指定模型；可选风格对比页生成器需 Python 3.10+ 标准库与现代浏览器，本机截图、素材筛选与生图辅助脚本需 Node.js 22+（截图需本机 Chrome/Chromium/Edge，录屏可选配 ffmpeg）。实际视觉验收需要看图能力；交互验收需要可操作环境；独立评审需要隔离上下文且能看图的执行者。"
 ---
 
@@ -56,7 +56,11 @@ Interface & UI design workflow for AI coding agents — establishes a clear visu
 
 **设计时。** [用最难的一行定密度](references/craft-polish.md#让排版经得起换内容)。相关文字、读数、单位和错误靠近，先用起点、间距与字重组织关系，边界用于辨认输入、独立对象和浮层。连续边缘相接，独立外缘按形状取圆角。辅助说明可以一句都没有。先写清名称、单位和动作，能指出省略后会误解的内容才保留。限制与关键后果放在行动前，错误和进度随实际状态出现。
 
-**实现时。** 图鉴仅供拆取，颜色、控件和布局不跨项目套用。正文链接在静止时可辨，导航位置、键盘焦点、临时浏览和已确认值[同时出现时要能分辨](references/craft-interaction.md#状态同时出现时怎样画)。同组字段沿用同一表面和几何。按[点击结果](references/craft-interaction.md#链接与下划线)决定下划线和箭头，按[周围填色和可用空间](references/craft-interaction.md#焦点轮廓与控件边界)决定焦点外距。[动效](references/craft-direction.md#让动作跟得上用户)说明对象或结果如何变化，快速反向不排队，减动保留结果。
+**实现时。** 图鉴仅供拆取，颜色、控件和布局不跨项目套用。正文链接在静止时可辨，导航位置、键盘焦点、临时浏览和已确认值[同时出现时要能分辨](references/craft-interaction.md#状态同时出现时怎样画)。同组字段沿用同一表面和几何。全站同类下拉复用[同一组件和箭头](references/craft-interaction.md#同一产品里的选择框)，只有任务或容器确实不同才用命名变体。按[点击结果](references/craft-interaction.md#链接与下划线)决定下划线和箭头，按[周围填色和可用空间](references/craft-interaction.md#焦点轮廓与控件边界)决定焦点外距。[动效](references/craft-direction.md#让动作跟得上用户)说明对象或结果如何变化，快速反向不排队，减动保留结果。
+
+**先解决状态冲突。** 输入、下拉、组合框报错又聚焦时，默认由一层画清晰焦点，错误靠关联文字说明，移焦恢复错误边。红框外加蓝圈即使间距为零仍算双边。检查父层、阴影、悬停和程序聚焦，勿套用实心按钮的外圈。见[实例与例外](references/craft-interaction.md#焦点轮廓与控件边界)。
+
+**复杂产品。** 涉及监控、扩展或多个入口时，先沿[同一对象跨视图走一遍](references/craft-workspaces.md#跨视图的实时工作区)。区分当前范围、数据时效、待保存值与生效值，验证切换对象、断连或部分失败时的恢复路径。
 
 **列表和表单。** 首屏用真实或有代表性的记录量决定密度。筛选到一条、多条和无结果时，沿同一名称检查列表、详情和已选回显。先保留能区分对象的末尾词组，长值换行时避免只剩一个字。窄屏用实际字宽给短标签和单位留足空间，重点看两个字上下叠和四个字拆成三加一。报错写清字段和改法。回执出现时，核对它没有覆盖标题、记录或下一步操作。
 

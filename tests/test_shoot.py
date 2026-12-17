@@ -1369,7 +1369,7 @@ strong{display:block;width:5.2em}
 if(location.search.includes('fixed')){
  document.querySelector('form').style.border='0';
  document.querySelector('select').style.cssText='background-color:white;width:320px';
- document.querySelector('input').style.outlineOffset='0px';
+ document.querySelector('input').style.cssText='border-color:blue;outline-offset:0';
  document.querySelector('strong').style.width='auto';
 }
 </script>''', encoding="utf-8")
@@ -1435,6 +1435,52 @@ if(location.search.includes('fixed')){
         self.assertEqual(hints["craftPickerSpace"]["count"], 2, hints)
         self.assertEqual(hints["craftPickerDouble"]["count"], 1, hints)
         self.assertNotIn("Private sample", json.dumps(hints['craftPickerSpace']))
+
+    def test_craft_focus_layers_on_current_error_field(self):
+        expected = dict(flush=True, textarea=True, select=True, combo=True, ring=True, wrapper=True,
+                        native=False, same=False, blur=False, inset=False, offset=False,
+                        button=False, valid=False, forced=False, unfocused=False)
+        rows = self.audit_sample("""
+          <style>
+            #wrap {display:inline-flex}
+            #field {border:1px solid red}
+            #field:focus {outline:2px solid blue;outline-offset:0}
+          </style>
+          <button id="move">Focus</button><div id="wrap"></div>
+          <script>
+            const state = new URL(location).searchParams.get('state');
+            const field = document.createElement(({combo:'button',button:'button',textarea:'textarea',
+              select:'select'})[state] || 'input');
+            field.id = 'field';
+            if (state === 'combo') field.setAttribute('role','combobox');
+            if (state !== 'valid') field.setAttribute('aria-invalid','true');
+            document.querySelector('#wrap').append(field);
+            if (state === 'native') field.style.outline = 'revert';
+            if (state === 'same') field.style.outlineColor = 'red';
+            if (state === 'forced') {
+              const original = window.matchMedia.bind(window);
+              window.matchMedia = q => q.includes('forced-colors') ? {matches:true} : original(q);
+            }
+            const shadow = {ring:'0 0 0 2px blue', blur:'0 0 4px 2px blue',
+                            inset:'inset 0 0 0 2px blue', offset:'0 2px 0 2px blue'}[state];
+            if (shadow) {
+              field.style.outline = 'none';
+              field.style.boxShadow = shadow;
+            }
+            if (state === 'wrapper') {
+              field.style.outline = 'none';
+              field.parentElement.style.outline = '2px solid blue';
+            }
+            document.querySelector('#move').onclick = () => {
+              if (state !== 'unfocused') field.focus();
+            };
+          </script>
+        """, "--craft-check", "--size", "640x780", "--states", ",".join(expected), "--steps", "click #move")
+        self.assertEqual(len(rows), len(expected))
+        for (state, flagged), row in zip(expected.items(), rows):
+            with self.subTest(state=state):
+                hints = [h for h in row['lint'] if h['rule'] == 'craftFocusLayers']
+                self.assertEqual(sum(h['count'] for h in hints), int(flagged), row)
 
     def test_craft_conflict_requires_a_visible_error_on_another_field(self):
         rows = self.audit_sample("""

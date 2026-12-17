@@ -21,8 +21,8 @@ form > label, .summary { font-size: .9375rem; font-weight: 600 }
   border: 1px solid var(--control-edge);
   border-radius: var(--control-radius);
 }
-#name[aria-invalid] { border-color: var(--error) }
-#name:focus-visible { border-color: var(--focus) }
+#name[aria-invalid=true] { border-color: var(--error) }
+#name:is(:focus-visible, [aria-invalid=true]:focus) { border-color: var(--focus); outline: 3px solid var(--focus); outline-offset: 0 }
 button.primary:enabled, .solid { background: var(--accent) }
 button.primary:enabled:hover { background: var(--focus) }
 button.primary:focus-visible, .solid { outline-offset: 2px }
@@ -76,7 +76,7 @@ button.primary:focus-visible, .solid { outline-offset: 2px }
 }
 @media (hover: hover) {
   .rows label:hover, .rows label:hover small { color: var(--accent) }
-  .rows label:hover .mark, #name:hover:not([aria-invalid], :focus-visible) { border-color: var(--accent) }
+  .rows label:hover .mark, #name:hover:not([aria-invalid=true], :focus-visible) { border-color: var(--accent) }
   .rows label:hover { background: color-mix(in srgb, var(--accent) 12%, var(--paper)) }
 }
 .rows label:active { background: color-mix(in srgb, var(--accent) 23%, var(--paper)) }

@@ -3,7 +3,7 @@
 .craft-combo, .craft-combo * { box-sizing: border-box }
 .craft-combo [hidden] { display: none !important }
 .craft-combo :is(input, button, p, ul) { font: inherit; color: inherit; margin: 0 }
-.craft-combo input:focus-visible, .craft-combo button:focus-visible {
+.craft-combo input:is(:focus-visible, [aria-invalid=true]:focus), .craft-combo button:focus-visible {
   outline: 3px solid var(--focus, #164adc); outline-offset: 0;
 }
 .craft-combo svg {
@@ -49,11 +49,11 @@
   padding-block: var(--sm, 8px);
   padding-inline: var(--gap, 12px) calc(var(--control-height, 44px) + var(--xs, 4px));
 }
-.craft-combo input[aria-invalid] { border-color: var(--error, #a52919) }
+.craft-combo input[aria-invalid=true] { border-color: var(--error, #a52919) }
 .craft-combo-error:not([hidden]) { display: block; color: var(--error, #a52919); font-size: .9375rem; margin-top: var(--xs, 4px) }
 .craft-combo input::placeholder { color: var(--muted, #53616e) }
-.craft-combo:hover input:enabled:not([aria-invalid], :focus-visible) { border-color: var(--accent, #2056ca) }
-.craft-combo input:focus-visible { border-color: var(--focus, #164adc) }
+.craft-combo:hover input:enabled:not([aria-invalid=true], :focus-visible) { border-color: var(--accent, #2056ca) }
+.craft-combo input:is(:focus-visible, [aria-invalid=true]:focus) { border-color: var(--focus, #164adc); transition: none }
 .craft-combo button {
   display: grid;
   place-items: center;

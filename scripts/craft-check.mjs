@@ -10,6 +10,51 @@ export function craftHints({ all, css, shown, opacity, textControl, rgba, ratio,
     if (entry.examples.length < 3) entry.examples.push(identify(element) + " · " + detail);
   }
 
+  // Scripted focus can paint :focus without :focus-visible. Inspect the current
+  // field independently of the keyboard-only outline measurement.
+  function inspectFocusLayers(field) {
+    if (!field || !(textControl(field) || field.matches('[role="combobox"]')) ||
+        !field.matches('[aria-invalid="true"], :user-invalid') || !shown(field) ||
+        opacity(field) <= .5 || matchMedia("(forced-colors:active)").matches) return;
+    const box = field.getBoundingClientRect();
+    const surfaces = [field];
+    // Include a close-fitting shell (e.g. :focus-within), not a panel or form.
+    const parent = field.parentElement;
+    if (parent && !parent.matches('body,form,fieldset,dialog') && shown(parent)) {
+      const outer = parent.getBoundingClientRect();
+      if (["left","right","top","bottom"].every(k => Math.abs(box[k] - outer[k]) <= 4)) {
+        surfaces.push(parent);
+      }
+    }
+    let border;
+    for (const surface of surfaces) {
+      const s = css(surface);
+      if (s.clipPath !== "none" || s.clip !== "auto") return;
+      if (parseFloat(s.borderTopWidth) > 0 && rgba(s.borderTopColor).a > .5) border = s;
+      if (!border) continue;
+      const {r,g,b} = rgba(border.borderTopColor);
+      const different = color => {
+        const c = rgba(color);
+        return c.a > .5 && (c.r !== r || c.g !== g || c.b !== b);
+      };
+      let ring;
+      if (!["none","hidden","auto"].includes(s.outlineStyle) && parseFloat(s.outlineWidth) > 0 &&
+          parseFloat(s.outlineOffset) >= 0 && different(s.outlineColor)) {
+        ring = "轮廓 " + s.outlineWidth + " · 间距 " + s.outlineOffset;
+      } else {
+        // Chromium serializes a single solid outer spread with the color first.
+        const shadow = s.boxShadow.match(/^([a-z0-9-]+\([^()]+\)) 0px 0px 0px ([\d.]+px)$/);
+        if (shadow && parseFloat(shadow[2]) > 0 && different(shadow[1])) ring = "实心外环 " + shadow[2];
+      }
+      if (ring) {
+        hint("craftFocusLayers", "出错字段聚焦时有异色双边，请核对焦点和报错能否同时辨认", field,
+          "边框 " + border.borderTopWidth + " · " + ring + (surface === field ? "" : " · " + identify(surface)));
+        return;
+      }
+    }
+  }
+  inspectFocusLayers(document.activeElement);
+
   // A deliberate gap can separate a filled button from a similar-coloured
   // ring. Check available space, including for outlines with offset zero.
   if (focusOutline?.status === "measured") {
@@ -30,14 +75,6 @@ export function craftHints({ all, css, shown, opacity, textControl, rgba, ratio,
         if (other) hint("craftFocusConflict", "正常字段聚焦时与另一项报错同色，请核对含义是否清楚", el,
           "边框与焦点均使用 " + identify(other) + " 的错误边色");
       }
-    }
-    // Invalid fields can have two competing outlines even with ample room.
-    // A separated ring on a solid action is a different case.
-    if (textControl(el) && el.matches('[aria-invalid="true"], :user-invalid') &&
-        focusOutline.offsetPx > 0 && parseFloat(s.borderTopWidth) > 0 &&
-        rgba(s.borderTopColor).a > .5 && s.borderTopColor !== s.outlineColor) {
-      hint("craftFocusLayers", "出错字段有分离的异色双边，请核对焦点和报错能否同时辨认", el,
-        "边框 " + s.borderTopWidth + " · 间距 " + focusOutline.offsetPx + "px · 轮廓 " + focusOutline.widthPx + "px");
     }
     if (reach > 0 && el.getClientRects().length === 1) {
       for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
@@ -123,25 +160,66 @@ export function craftHints({ all, css, shown, opacity, textControl, rgba, ratio,
   }
   const fields = all.filter(el => textControl(el) && !el.matches(":disabled,[readonly],[aria-disabled=true]") &&
     !el.closest("[inert]") && shown(el) && opacity(el) >= .99);
+  const endIcons = new WeakMap();
+  const selectFamilies = new Map();
+  function compareSelect(field, s) {
+    if (s.writingMode !== "horizontal-tb" || matchMedia("(forced-colors:active)").matches ||
+        field.matches(':focus, :hover, :active, :invalid, [aria-invalid=true], [aria-expanded=true]') ||
+        field.closest('[aria-busy=true],[aria-hidden=true],[aria-disabled=true]')) return;
+    // Ordinary forms and dialogs share a default. Compact contexts and explicit
+    // component variants have their own reference, even across nested labels.
+    const scope = field.closest('nav,[role=navigation],[role=toolbar],table,[role=grid],[role=table]') || document;
+    const variant = field.closest("[data-craft-variant]")?.dataset.craftVariant || "";
+    if (!selectFamilies.has(scope)) selectFamilies.set(scope, new Map());
+    const peers = selectFamilies.get(scope);
+    const mode = s.appearance === "none" ? (endIcons.has(field) ? "末端图标" : "关闭原生外观")
+      : s.appearance === "base-select" ? "base-select" : "原生外观";
+    const icon = endIcons.get(field);
+    const fill = fieldColor(field);
+    const ref = peers.get(variant);
+    if (!ref) {
+      peers.set(variant, {field, s, mode, fill, icon});
+      return;
+    }
+    const diff = [];
+    if (mode !== ref.mode) diff.push("箭头模式 " + mode + " / " + ref.mode);
+    else if (icon !== ref.icon) diff.push("箭头图形或位置");
+    if (s.borderTopWidth !== ref.s.borderTopWidth || s.borderTopStyle !== ref.s.borderTopStyle ||
+        s.borderTopColor !== ref.s.borderTopColor) diff.push("描边");
+    if (["paddingInlineStart", "paddingInlineEnd", "paddingBlockStart", "paddingBlockEnd"]
+        .some(k => Math.abs(parseFloat(s[k]) - parseFloat(ref.s[k])) > 1)) diff.push("内边距");
+    if (["fontFamily", "fontSize", "fontWeight", "fontStyle"].some(k => s[k] !== ref.s[k])) diff.push("字体");
+    // A deliberately wrapping selection can grow with its content.
+    if (s.whiteSpace === ref.s.whiteSpace && !field.querySelector("selectedcontent") &&
+        !ref.field.querySelector("selectedcontent") && Math.abs(field.offsetHeight - ref.field.offsetHeight) > 1)
+      diff.push("高度");
+    if (s.borderRadius !== ref.s.borderRadius) diff.push("圆角");
+    if (fill && ref.fill && fill.some((v, i) => Math.abs(v - ref.fill[i]) > 3)) diff.push("底色");
+    if (diff.length) hint("craftSelectFamily", "同类选择框外观不同，请核对是否为有意变体", field,
+      "与 " + identify(ref.field) + " 相比 · " + diff.join("、"));
+  }
   // Only measure an unambiguous end-aligned icon. Background artwork, flags
   // at the start, system pickers and sibling buttons need a visual check.
   function inspectIndicator(field, s) {
     if (s.writingMode !== "horizontal-tb" || matchMedia("(forced-colors:active)").matches) return;
     const px = v => /^\d+(?:\.\d+)?px$/.test(v) ? parseFloat(v) : NaN;
-    let width, inset;
+    let width, inset, image;
     if (s.appearance === "base-select" && CSS.supports("selector(select::picker-icon)")) {
       const icon = css(field, "::picker-icon");
       if (icon.position !== "absolute" || icon.display === "none" || icon.content === "none") return;
+      image = icon.maskImage + icon.backgroundImage;
       width = px(icon.width);
       inset = px(icon.insetInlineEnd);
     } else if (s.backgroundImage.startsWith("url(") && s.backgroundRepeat === "no-repeat" &&
         s.backgroundOrigin === "padding-box" && s.backgroundPositionY === "50%") {
+      image = s.backgroundImage;
       width = px(s.backgroundSize.split(" ")[0]);
       const x = s.backgroundPositionX;
       if (s.direction === "rtl") inset = x === "0%" ? 0 : px(x);
       else inset = x === "100%" ? 0 : px(x.match(/^calc\(100% - ([\d.]+px)\)$/)?.[1]);
     }
     if (!(width >= 6 && width <= 32 && inset >= 0 && inset <= 32)) return;
+    endIcons.set(field, [width, inset, image].join("|"));
     if (s.appearance === "auto" || s.appearance === "menulist") {
       hint("craftPickerDouble", "选择框末端有小图标且保留了原生外观，请检查是否出现双箭头", field,
         "末端图标 " + width + "px");
@@ -159,6 +237,7 @@ export function craftHints({ all, css, shown, opacity, textControl, rgba, ratio,
     if (!ctx || !field.matches("select") || field.multiple || field.size > 1) continue;
     const s = css(field);
     inspectIndicator(field, s);
+    compareSelect(field, s);
     // Native arrow gutters vary by platform. Compare the closed selection and
     // the widest alternative without changing the selected value.
     let gutter = s.appearance === "none" ? 0 : 16;

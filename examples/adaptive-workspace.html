@@ -6,7 +6,7 @@
 <title>账号工作台 · Oil UI Craft</title>
 <style>
 :root {
- color-scheme:light; --blue:#2563eb; --deep:#1746ac; --line:#dce3ef; --ink:#243247; --sub:#55657c;
+ color-scheme:light; --blue:#2563eb; --craft-field-focus:var(--blue); --deep:#1746ac; --line:#dce3ef; --ink:#243247; --sub:#55657c;
  --bg:#f5f7fb; --paper:#fff; --tint:#edf3ff; --error:#ad303c;
  --control-edge:#788491; --control:1px solid var(--control-edge); --control-radius:6px; --control-height:40px; --gap:12px; --gutter:clamp(14px,3vw,48px);
  font:14px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
@@ -42,13 +42,12 @@ input:not([type=checkbox]),select,textarea{
 }
 textarea{height:114px;padding-block:9px;resize:vertical}
 select{--select-accent:var(--blue)}
-input:not(:disabled):hover,select:enabled:hover,textarea:hover{border-color:var(--sub)}
+[data-craft-field]:enabled:hover:where(:not(:focus,[aria-invalid=true])){border-color:var(--sub)}
 select:enabled:active{border-color:var(--blue)}
 input[type=checkbox]{width:17px;height:17px;border-radius:3px;accent-color:var(--blue);cursor:pointer;flex:none}
 :focus-visible{outline:2px solid var(--blue);outline-offset:0}
 input[type=checkbox]:checked:focus-visible,.primary:focus-visible{outline-color:var(--ink)}
 :where(button,input,a,h2,select,textarea){scroll-margin:88px 0 16px}
-[aria-invalid=true]:is(input,textarea){border-color:var(--error)}
 .error{color:var(--error);font-size:13px}
 .site,main{max-width:1560px;margin:auto}
 header{border-bottom:1px solid var(--line)}
@@ -217,6 +216,7 @@ dialog .bottom-actions{margin-top:6px}
 }
 </style>
 <link rel="stylesheet" href="select.css">
+<link rel="stylesheet" href="field-focus.css">
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute">
@@ -256,12 +256,12 @@ dialog .bottom-actions{margin-top:6px}
     <label for="query">搜索账号
      <span class="search">
       <svg class="icon" aria-hidden="true"><use href="#search"/></svg>
-      <input id="query" type="search" autocomplete="off" placeholder="姓名或 ID" aria-keyshortcuts="/">
+      <input data-craft-field id="query" type="search" autocomplete="off" placeholder="姓名或 ID" aria-keyshortcuts="/">
       <kbd aria-hidden="true">/</kbd>
      </span>
     </label>
-    <label for="role">角色<select class="craft-select" data-indicator="pair" id="role"><option value="">全部角色</option><option>内容维护者</option><option>客服</option><option>管理员</option></select></label>
-    <label for="state">账号状态<select class="craft-select" data-indicator="pair" id="state"><option value="all">全部状态</option><option value="on">启用</option><option value="off">停用</option></select></label>
+    <label for="role">角色<select data-craft-field class="craft-select" data-indicator="pair" id="role"><option value="">全部角色</option><option>内容维护者</option><option>客服</option><option>管理员</option></select></label>
+    <label for="state">账号状态<select data-craft-field class="craft-select" data-indicator="pair" id="state"><option value="all">全部状态</option><option value="on">启用</option><option value="off">停用</option></select></label>
    </form>
    <div class="counterbar between small">
     <span id="count" role="status"></span>
@@ -322,7 +322,7 @@ dialog .bottom-actions{margin-top:6px}
  <h2 id="bulkTitle" tabindex="-1">批量操作</h2>
  <p id="bulkDesc" class="small"></p>
  <ul id="bulkTargets"></ul>
- <label for="batchState">统一设置状态<select class="craft-select" data-indicator="pair" id="batchState"><option value="off">停用</option><option value="on">启用</option></select></label>
+ <label for="batchState">统一设置状态<select data-craft-field class="craft-select" data-indicator="pair" id="batchState"><option value="off">停用</option><option value="on">启用</option></select></label>
  <p id="impact" role="status"></p>
  <div class="bottom-actions"><button id="cancelBatch">返回列表</button><button class="primary" id="applyBatch">确认修改</button></div>
 </dialog>
@@ -332,14 +332,14 @@ dialog .bottom-actions{margin-top:6px}
  <ol id="logs"></ol>
  <form id="accountForm" novalidate>
   <div class="fields" id="single">
-   <label for="displayName">姓名<input id="displayName" maxlength="60" required autocomplete="off"></label>
-   <label for="identifier"><span id="idLabel">账号 ID</span><input id="identifier" placeholder="例如 support-east" required autocomplete="off" maxlength="60"></label>
+   <label for="displayName">姓名<input data-craft-field id="displayName" maxlength="60" required autocomplete="off"></label>
+   <label for="identifier"><span id="idLabel">账号 ID</span><input data-craft-field id="identifier" placeholder="例如 support-east" required autocomplete="off" maxlength="60"></label>
   </div>
   <label id="multiple" for="importList">每行填写姓名、账号 ID，用逗号分隔（最多 100 行）
-   <textarea id="importList" required placeholder="陈杨, support-yang&#10;顾晓, support-gu"></textarea>
+   <textarea data-craft-field id="importList" required placeholder="陈杨, support-yang&#10;顾晓, support-gu"></textarea>
   </label>
-  <label for="newRole">角色<select class="craft-select" data-indicator="pair" id="newRole"><option>客服</option><option>内容维护者</option><option>管理员</option></select></label>
-  <label for="newState">账号状态<select class="craft-select" data-indicator="pair" id="newState"><option value="on">启用</option><option value="off">停用</option></select></label>
+  <label for="newRole">角色<select data-craft-field class="craft-select" data-indicator="pair" id="newRole"><option>客服</option><option>内容维护者</option><option>管理员</option></select></label>
+  <label for="newState">账号状态<select data-craft-field class="craft-select" data-indicator="pair" id="newState"><option value="on">启用</option><option value="off">停用</option></select></label>
   <label class="group"><input type="checkbox" id="publish">允许发布内容</label>
   <p role="alert" id="formError" class="error" hidden></p>
   <div class="bottom-actions"><button type="button" id="cancelEdit">取消</button><button class="primary" id="save">保存</button></div>
@@ -632,6 +632,9 @@ dialog .bottom-actions{margin-top:6px}
  document.querySelectorAll('[data-demo]').forEach(button=>button.onclick=()=>show(button.dataset.demo));
  $('edit').onclick=()=>show('修改');
  $('cancelEdit').onclick=$('closeDialog').onclick=()=>dialog.close();
+ $('accountForm').oninput=e=>{
+  if(e.target.matches('[aria-invalid=true]')) clearError();
+ };
  $('accountForm').onsubmit=e=>{
   e.preventDefault();
   clearError();

@@ -63,7 +63,7 @@ select.craft-select:enabled { cursor: pointer }
         mask: var(--indicator) center / contain no-repeat;
         pointer-events: none;
       }
-      &:open { border-color: var(--choice) }
+      &:open:where(:not([aria-invalid=true], :user-invalid, :focus-visible)) { border-color: var(--choice) }
       &:open::picker-icon { background-color: var(--choice) }
       &:open:not([data-indicator="pair"])::picker-icon { rotate: 180deg }
 

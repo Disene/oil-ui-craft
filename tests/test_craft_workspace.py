@@ -140,19 +140,37 @@ class WorkspaceFixtureTests(unittest.TestCase):
             try:
                 page = browser.new_page(viewport={"width": 1440, "height": 900})
                 page.goto(self.fixture.as_uri())
-                page.keyboard.press("/")
-                expect(page.locator("#query")).to_be_focused()
-                page.keyboard.press("Tab")
-                expect(page.locator("#role")).to_be_focused()
-                expect(page.locator("#role")).to_have_css("outline-offset", "0px")
                 fields = page.locator("#filter input,#filter select")
                 geometry = fields.evaluate_all("""els => els.map(el => {
                   const s = getComputedStyle(el);
                   return [s.backgroundColor, s.height, s.border, s.borderRadius];
                 })""")
                 self.assertEqual(geometry, [geometry[0]] * 3)
+                page.keyboard.press("/")
+                expect(page.locator("#query")).to_be_focused()
+                page.keyboard.press("Tab")
+                expect(page.locator("#role")).to_be_focused()
+                expect(page.locator("#role")).to_have_css("outline-offset", "0px")
+                role = page.locator("#role")
+                self.assertTrue(role.evaluate("""el => {
+                  const s = getComputedStyle(el);
+                  return s.outlineStyle === 'solid' && s.outlineColor === s.borderTopColor;
+                }"""))
                 page.click('[data-demo="创建"]')
+                page.click("#save")
+                name = page.locator("#displayName")
+                expect(name).to_be_focused()
+                expect(name).to_have_attribute("aria-describedby", "formError")
+                name.hover()
+                edge = name.evaluate("el => getComputedStyle(el).outlineColor")
+                expect(name).to_have_css("outline-style", "solid")
+                expect(name).to_have_css("border-top-color", edge)
+                expect(page.locator("#identifier")).to_have_css("border", geometry[0][2])
+                page.keyboard.press("Tab")
+                expect(name).not_to_have_css("border-top-color", edge)
+                expect(page.locator("#formError")).to_be_visible()
                 page.fill("#displayName", "林悦")
+                expect(page.locator("#formError")).to_be_hidden()
                 page.fill("#identifier", "new-editor")
                 page.click("#save")
                 expect(page.locator("#detailTitle")).to_have_text("林悦")

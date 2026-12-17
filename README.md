@@ -4,7 +4,7 @@ English · [中文](README.zh-CN.md)
 
 An MIT-licensed fork of [Oil UI](https://github.com/oil-oil/oil-ui), preserving upstream design exploration, comparison, screenshot/recording and review workflows. **Not official Oil UI Pro**, with no private Pro source or claim of one-to-one equivalence.
 
-This checkout pairs upstream `0.37.0` with `craft-ux.12`. The installation command below tracks merged `main`.
+This checkout pairs upstream `0.37.0` with `craft-ux.13`. The installation command below tracks merged `main`.
 
 **In your project**, start with [SKILL.md](SKILL.md). For new work, choose [composition and motion](references/craft-direction.md) around the user's main task. For a redesign, reproduce a failed interaction first. Keep existing controls or adapt the [standalone native and searchable pickers](references/craft-components.md#项目里复用选择器). Try cancelling a replacement and check both the displayed label and the [actual form value](references/engineering-acceptance.md#可见文字与表单值).
 

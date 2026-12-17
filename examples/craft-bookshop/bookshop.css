@@ -97,13 +97,13 @@ dd { font-weight:600 }
 @media (hover:hover) {
   .book:hover,.secondary:hover { background:var(--bg) }
   .primary:hover { background:var(--ink) }
-  input:hover:not(:focus),select:enabled:hover:not(:focus) { border-color:var(--ink) }
+  input:hover:not(:focus,[aria-invalid=true]),select:enabled:hover:not(:focus,[aria-invalid=true]) { border-color:var(--ink) }
   [aria-invalid=true]:hover { border-color:var(--error) }
   nav a:hover { color:var(--paper) }
   footer a:hover { color:var(--accent);text-decoration-thickness:2px }
 }
 /* A single blue edge marks the active field. Its error stays visible below. */
-input[aria-invalid=true]:focus-visible { border-color:var(--accent); transition:none }
+input[aria-invalid=true]:focus { border-color:var(--accent); outline:2px solid var(--accent); outline-offset:0; transition:none }
 @media (max-width:800px) {
   .ledger { grid-template-columns:1fr;gap:32px }
   .intro { padding:30px 0 24px }
