@@ -1352,12 +1352,73 @@ h1{margin:40px;height:300px;background:#1e3a8a;animation:rise .3s ease-out both}
                     self.assertIn(expected, issues)
 
 
+    def test_craft_check_detects_form_regressions_and_respects_scope(self):
+        self.page.write_text('''<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,">
+<style>
+body{background:#edf1f5;font:16px/1.5 system-ui}
+input,select,button{font:inherit;background:white;border:1px solid #567;padding:8px;border-radius:6px}
+input:focus-visible{outline:3px solid blue;outline-offset:2px}
+select{width:142px;background:transparent}
+form{border:1px solid #bbb;border-radius:6px;padding:12px}
+strong{display:block;width:5.2em}
+</style>
+<form><input id="title" aria-invalid="true"><select id="store"><option>分店</option>
+<option>城市文化中心地下一层联合展售点</option></select></form>
+<strong>漫长的旅程城市植物图鉴</strong>
+<script>
+if(location.search.includes('fixed')){
+ document.querySelector('form').style.border='0';
+ document.querySelector('select').style.cssText='background-color:white;width:320px';
+ document.querySelector('input').style.outlineOffset='0px';
+ document.querySelector('strong').style.width='auto';
+}
+</script>''', encoding="utf-8")
+        out = self.folder / 'craft'
+        result = self.shoot(out, '--craft-check', '--size', '640x780', '--states', 'broken,fixed', '--steps', 'key Tab')
+        self.assertIn('待复核', result.stdout)
+        self.assertNotIn('检查通过', result.stdout)
+        broken, fixed = json.loads((out / 'report.json').read_text(encoding='utf-8'))
+        rules = {'craftSelectWidth', 'craftFieldSurface', 'craftOrphan', 'craftFrame', 'craftFocusLayers'}
+        self.assertEqual(broken['focusOutline']['offsetPx'], 2)
+        self.assertEqual(fixed['focusOutline']['offsetPx'], 0)
+        self.assertEqual({h['rule'] for h in broken['lint']} & rules, rules)
+        self.assertFalse({h['rule'] for h in fixed['lint']} & rules)
+        self.assertNotIn('城市文化', json.dumps(broken['lint'], ensure_ascii=False))
+        self.shoot(out, '--size', '640x780', '--steps', 'key Tab')
+        normal, = json.loads((out / 'report.json').read_text(encoding='utf-8'))
+        self.assertFalse({h['rule'] for h in normal['lint']} & rules)
+
+    def test_craft_focus_uses_available_space(self):
+        self.page.write_text('''<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,">
+<style>body{padding:24px}div{display:flex;overflow:hidden;gap:1px}
+button{padding:12px;background:navy;color:white;border:0}
+button:focus-visible{outline:2px solid navy;outline-offset:2px}
+</style><div><button>显示</button><button>下一项</button></div>
+<script>
+const state=new URL(location).searchParams.get('state');
+if(state==='room')document.querySelector('div').style.cssText='padding:6px;gap:8px';
+if(state==='inset')document.querySelector('button').style.cssText='outline-offset:-3px;outline-color:white';
+if(state==='flush')document.querySelector('button').style.outlineOffset='0';
+</script>''', encoding='utf-8')
+        out = self.folder / 'focus-space'
+        self.shoot(out, '--craft-check', '--size', '640x780', '--steps', 'key Tab',
+                   '--states', 'close,room,inset,flush')
+        close, room, inset, flush = json.loads((out / 'report.json').read_text(encoding='utf-8'))
+        rules = {'craftFocusOverlap', 'craftFocusClip'}
+        for entry in close, flush:
+            self.assertEqual({item['rule'] for item in entry['lint']} & rules, rules)
+        for entry in room, inset:
+            self.assertFalse({item['rule'] for item in entry['lint']} & (rules | {'focusOutlineGap'}))
+        self.assertEqual(room['focusOutline']['offsetPx'], 2)
+        self.assertEqual(inset['focusOutline']['offsetPx'], -3)
+
     def test_focus_check_reports_only_measurable_loose_keyboard_outlines(self):
         self.page.write_text('''<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,">
 <style>
 body{margin:24px;background:#fff;color:#222}
 button{padding:12px;border:1px solid #555;border-radius:8px;margin-right:16px}
-button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+button:focus-visible{outline:2px solid #2563eb;outline-offset:0}
+#spaced:focus-visible{outline-offset:2px}
 #loose:focus-visible{outline-offset:10px}
 #shadow:focus-visible{outline:none;box-shadow:0 0 0 2px #2563eb}
 #proxy{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
@@ -1366,6 +1427,7 @@ button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 </style></head><body>
 <button id="fitted">Fitted</button><button id="loose">Loose</button><button id="shadow">Shadow</button>
 <input type="file" id="proxy"><label for="proxy">Choose file</label>
+<button id="spaced">Spaced</button>
 </body></html>''', encoding="utf-8")
         baseline = self.folder / "baseline"
         self.shoot(baseline, "--steps", "key Tab; key Tab")
@@ -1378,10 +1440,13 @@ button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
                    "--steps", "loose: key Tab; key Tab",
                    "--steps", "shadow: key Tab; key Tab; key Tab",
                    "--steps", "proxy: key Tab; key Tab; key Tab; key Tab",
+                   "--steps", "spaced: key Tab; key Tab; key Tab; key Tab; key Tab",
                    "--steps", "idle: wait 0")
-        fitted, loose, shadow, proxy, idle = json.loads((output / "report.json").read_text(encoding="utf-8"))
+        fitted, loose, shadow, proxy, spaced, idle = json.loads((output / "report.json").read_text(encoding="utf-8"))
         self.assertEqual(fitted["focusOutline"], {"status": "measured", "target": "button#fitted",
-                                                  "widthPx": 2, "offsetPx": 2})
+                                                  "widthPx": 2, "offsetPx": 0})
+        self.assertEqual(spaced["focusOutline"]["offsetPx"], 2)
+        self.assertNotIn("focusOutlineGap", {item["rule"] for item in spaced["lint"]})
         self.assertEqual(loose["focusOutline"]["target"], "button#loose")
         self.assertEqual(loose["focusOutline"]["offsetPx"], 10)
         self.assertEqual([item["rule"] for item in loose["lint"] if item["rule"] == "focusOutlineGap"],

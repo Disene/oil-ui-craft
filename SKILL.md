@@ -3,7 +3,7 @@ name: oil-ui
 description: "UI/UX design skill for Claude Code, Cursor, Codex & AI coding agents: design, refine, and review frontend interfaces for websites, apps, dashboards, and components with visual direction exploration, 3-direction side-by-side HTML comparison on request, DESIGN.md conflict checks, and real-browser screenshots and visual review. Defers to oil-ui-pro when installed. 设计、改进和评审网站、App、后台与组件的界面：探索设计方向、按需生成多风格同屏对比页、排查设计规范（DESIGN.md）冲突，并基于真实截图打磨视觉层级；按请求交付对比页、设计说明、设计稿或可运行界面。只负责设计判断，不用于纯业务逻辑、接口构建、无界面变化的代码整理，或改法已完全明确的日常修改（如改文案、调数量、删指定元素、复用现有样式，哪怕带有“优化”字样）。已安装 oil-ui-pro 时交给 oil-ui-pro。"
 metadata:
   version: "0.37.0"
-  fork_release: "craft-ux.7"
+  fork_release: "craft-ux.8"
   compatibility: "Host-neutral UI/UX design workflow (Claude Code, Cursor, Codex, Windsurf, Cline, Antigravity, OpenCode). Optional style-comparison generator requires Python 3.10+ standard library and a modern browser; optional local screenshot, media, and image helper scripts require Node.js 22+ (with local Chrome/Chromium/Edge for screenshots and optional ffmpeg for video). 核心为宿主中立的文本流程，不依赖其他 Skill 或指定模型；可选风格对比页生成器需 Python 3.10+ 标准库与现代浏览器，本机截图、素材筛选与生图辅助脚本需 Node.js 22+（截图需本机 Chrome/Chromium/Edge，录屏可选配 ffmpeg）。实际视觉验收需要看图能力；交互验收需要可操作环境；独立评审需要隔离上下文且能看图的执行者。"
 ---
 
@@ -79,11 +79,23 @@ Interface & UI design workflow for AI coding agents — establishes a clear visu
 
 展示功能特性或业务证据时，先判断内容适不适合用卡片：靠大图和连续排版建立气氛的页面，不强塞卡片。
 
-**Fork 的可选增强**：涉及已有管理后台、列表详情工作区或响应式任务布局时，按需读 [工作区与存量项目](references/craft-workspaces.md)；涉及表单、下拉、弹层、批量选择和异步状态时，按需读 [交互与状态](references/craft-interaction.md)；用户要求整页/单组件深度精修或独立有界复核时，按需读 [精修与评审](references/craft-polish.md)。这三项是 Disene Fork 独立撰写的公开能力增强，**不是官方付费版源码，也不宣称与 Oil UI Pro 功能等价**。需要具体交互实现参考时可打开 [响应式工作区示例](examples/adaptive-workspace.html)；需要卡片布局、空间折展或单组件交互原型时，按需读 [原创卡片和空间展开](references/craft-components.md)；需要 SVG 流光、点阵、Shader 或小游戏场景时，按需读 [特效与游戏状态](references/craft-effects-games.md)；项目自有设计系统及业务合同始终优先。静态方向卡或小幅样式修改不加载这些扩展。
+## Craft 实作
 
-当用户明确要求高标准视觉精修、跨方向碰撞检查或复盘反复改不满意的页面时，可选读 [有界精修方法](references/craft-polish.md)。默认不以循环获得 9/10 自评为交付条件；实际截图、用户任务完成与业务正确性分开验收。需要准备隔离评审材料时可用 [盲审材料工具](references/craft-review-packet.md)；它不调用模型、不认证评审独立性。
+只对本次要实现的界面应用以下判断。品牌和现有组件约定优先。小改保持原范围。静态提案无需加载交互实现。
 
-**Fork 可选工程核验：** 涉及新/改操作流程、异步状态、弹窗焦点、刷新读回或疑似“测试假通过”时，按需读取 [工程交互核验](references/engineering-acceptance.md)，复用原有截图工具，并针对受影响的一条真实路径执行断言。静态设计方向、小型样式修改不调用。证据脚本成功不代表实际视觉或业务验收通过；没有可运行的测试环境要如实说明。
+1. **先找这件产品独有的东西。** 用真实对象的差异决定构图、字形和交互。辨认作品看轮廓与材质，比对数据靠稳定的列，连续录入靠字段顺序与回执。第一眼能认出对象，第二眼找到判断依据，操作后知道结果。
+2. **按关系排版。** 用最难的一行定密度。把标签、数值、单位或错误留在一起，让组间距离大于组内。先用起点、位置和空间建立层级，再决定字重、明暗与边界。需要输入、拖动或区分浮层时画清边界。连成一体的边缘保持连续，独立物件按形状选圆角。辅助文字只留下会改变选择、减少错误或解释后果的内容。
+3. **让状态各有含义。** 同类同状态的输入和选择共享表面与尺寸，箭头独立设置。悬停给预告，按下给反馈，选择持续可见。逐类定焦点，避免全页套同一种外环。浅底字段可把边框和焦点合成一条边，近色实心按钮可留对比带，紧邻列表可向内画。多项报错时让当前键盘落点清楚，错误留在字段旁说明改法。动效跟随对象变化，反向操作不排队，减动后保留结果。
+4. **拿相同内容和状态复测。** 用[截图工具](references/tools.md#craft-细节检查)加 `--craft-check`，指针与 Tab 分别试一次。在默认态之外打开长标题详情、选中最长选项并触发报错，按本次任务取舍。看末字、弹层遮挡和返回位置。网页涉及长中文且未约定最小宽度时加看 320 CSS px。工具提示要回到原图判断，避免为消除告警破坏有效的设计。
+
+| 触发场景 | 只取对应方法或源码 |
+| --- | --- |
+| 跨页改造、原型落地、品牌风格、需要拉开方案差异 | [从产品到画面](references/craft-direction.md)，按对象选构图并映射项目组件 |
+| 后台、列表、详情、批量任务 | [工作区与存量项目](references/craft-workspaces.md) · [可操作工作台](examples/adaptive-workspace.html) |
+| 表单、弹层、键盘、异步和失败恢复 | [交互与状态](references/craft-interaction.md) · [焦点与选中](examples/craft-states/index.html) · [查找与登记](examples/craft-bookshop/new.html) |
+| 单个组件、展开容器、特效、游戏 | [19 个模式](references/craft-components.md) · [特效与游戏状态](references/craft-effects-games.md) |
+| 画面失衡、用户要求精修或多次修改仍不满意 | [按问题精修](references/craft-polish.md) · [匿名截图材料](references/craft-review-packet.md) |
+| 有真实状态变化或自动检查和画面不符 | [工程交互核验](references/engineering-acceptance.md)，沿一条真实任务核对结果与返回位置 |
 
 ## 评审与交付
 

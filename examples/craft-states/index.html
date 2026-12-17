@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>焦点与选中 · Oil UI Craft</title>
+  <link rel="stylesheet" href="../craft-cards/controls.css">
+  <link rel="stylesheet" href="states.css">
+  <script defer src="states.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <a href="../index.html">← 交互图鉴</a>
+    <span class="brand">Oil UI Craft</span>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <h1>焦点与选中</h1>
+        <p>按 <kbd>Tab</kbd> 移动焦点，用空格键勾选文章。焦点移走后，勾号会留下。</p>
+      </div>
+    </div>
+    <div class="spread">
+      <form novalidate autocomplete="off" aria-labelledby="editor">
+        <h2 id="editor">编辑阅读清单</h2>
+        <label for="name">清单名称</label>
+        <div class="actions">
+          <input id="name" required maxlength="32" value="周末城市漫步" aria-describedby="error">
+          <button class="primary">保存清单</button>
+        </div>
+        <p id="error" role="alert"></p>
+        <div class="summary">
+          <strong id="articles">备选文章</strong>
+          <span role="status" id="total"></span>
+        </div>
+        <div class="rows" role="group" aria-labelledby="articles">
+          <label>
+            <input type="checkbox" checked value="8">
+            <span class="mark" aria-hidden="true"></span>
+            <span>清晨六点的菜市场</span><small>8 分钟</small>
+          </label>
+          <label>
+            <input type="checkbox" value="12">
+            <span class="mark" aria-hidden="true"></span>
+            <span>沿着旧城墙，找一条消失的河</span><small>12 分钟</small>
+          </label>
+          <label>
+            <input type="checkbox" checked value="6">
+            <span class="mark" aria-hidden="true"></span>
+            <span>在站台上看日落</span><small>6 分钟</small>
+          </label>
+        </div>
+        <p class="note">仅保存在本页，刷新后恢复示例。</p>
+        <p id="saved" role="status"></p>
+      </form>
+      <aside aria-labelledby="guide">
+        <h2 id="guide">焦点轮廓示意</h2>
+        <dl>
+          <div>
+            <dt><span class="sample field" aria-hidden="true"></span>浅底输入框，沿边描画</dt>
+            <dd>蓝线与白底对比清楚，直接沿圆角勾出当前字段。</dd>
+          </div>
+          <div>
+            <dt><span class="sample solid" aria-hidden="true"></span>同色按钮，外留空隙</dt>
+            <dd>这里留出 2 px 白底，蓝色轮廓就能与按钮分开。</dd>
+          </div>
+          <div>
+            <dt><span class="sample row" aria-hidden="true"></span>列表紧密，轮廓内收</dt>
+            <dd>文章行彼此相连，向内画能避开邻行和容器的裁切边缘。</dd>
+          </div>
+        </dl>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

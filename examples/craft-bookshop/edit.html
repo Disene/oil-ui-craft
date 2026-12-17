@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>到货登记 · 北桥书店</title>
+  <link rel="stylesheet" href="bookshop.css">
+  <script src="bookshop.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap mast">
+      <a class="brand" href="new.html">
+        <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true">
+          <path fill="currentColor" d="M1 4c6 0 10 1 15 4v20c-5-3-9-4-15-4zm32 0c-6 0-10 1-15 4v20c5-3 9-4 15-4z"/>
+          <path fill="none" stroke="var(--ink)" stroke-width="1.4" d="M1 19Q17 1 33 19M1 23Q17 5 33 23"/>
+        </svg>
+        北桥书店
+      </a>
+      <nav aria-label="书店工作区">
+        <a href="new.html">查书</a>
+        <a href="edit.html" aria-current="page">到货</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>到货登记</h1>
+      <p>记录仅在本页保留，刷新后清空。</p>
+    </div>
+    <div class="ledger">
+      <form id="stock" novalidate>
+        <div class="field store">
+          <label for="store">入库点</label>
+          <select id="store" aria-describedby="storeCopy">
+            <option>和平路店</option>
+            <option>城市文化中心地下一层联合展售点</option>
+          </select>
+          <span id="storeCopy" hidden></span>
+        </div>
+        <div class="field">
+          <label for="title">书名</label>
+          <input id="title" value="漫长的旅程：城市植物图鉴" required aria-describedby="titleError">
+          <span class="error" id="titleError"></span>
+        </div>
+        <div class="field qty">
+          <label for="qty">数量（册）</label>
+          <input id="qty" type="number" inputmode="numeric" min="1" step="1" required value="12" aria-describedby="qtyError">
+          <span class="error" id="qtyError"></span>
+        </div>
+        <div class="actions">
+          <button class="primary" type="submit">登记到货</button>
+          <span id="message" role="status"></span>
+        </div>
+      </form>
+      <section aria-labelledby="history">
+        <div class="section-title"><h2 id="history">本次记录</h2><span id="total"></span></div>
+        <ol id="log" reversed></ol>
+        <div id="empty">
+          <svg viewBox="0 0 108 80" width="108" height="80" fill="none" aria-hidden="true">
+            <path d="m16 56 52-14 25 8-53 17z" fill="var(--bg)"/>
+            <g stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+              <path d="M19 40v11l21 10 48-15V35" fill="var(--paper)"/>
+              <path d="M19 40 67 27l21 8-48 14zM40 49v12M47 51l37-12m-37 15 37-12" />
+              <path d="M26 23 74 13l14 9v10L43 43l-17-9z" fill="var(--paper)"/>
+              <path d="m26 23 17 9 45-10M43 32v11M49 35l35-8m-35 11 35-8"/>
+            </g>
+            <path d="m26 23 17 9v11l-17-9zM19 40l21 9v12L19 51z" fill="currentColor"/>
+          </svg>
+          <p>暂无到货记录</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap"><a href="../index.html">← Craft 示例</a></footer>
+</body>
+</html>

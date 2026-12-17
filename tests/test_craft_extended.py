@@ -17,6 +17,11 @@ ART = Path(os.environ.get('CRAFT_ARTIFACTS', str(ROOT / 'artifacts' / 'extended'
 def inline(folder: str) -> str:
     path = ROOT / 'examples' / folder
     html = (path / 'index.html').read_text(encoding='utf-8')
+    if folder == 'craft-patterns':
+        shared = '<link rel="stylesheet" href="../craft-cards/controls.css">'
+        assert shared in html
+        common = (path.parent / 'craft-cards' / 'controls.css').read_text(encoding='utf-8')
+        html = html.replace(shared, '<style>' + common + '</style>')
     def css(m):
         return '<style>' + (path / m[1]).read_text(encoding='utf-8') + '</style>'
     scripts = []
@@ -78,6 +83,9 @@ class ExtendedExamples(unittest.TestCase):
         p = self.page()
         p.locator('[data-period=month]').click()
         expect(p.locator('#trendValue')).to_have_text('6,280')
+        line = p.locator('#trendLine').get_attribute('d')
+        self.assertTrue(line and p.locator('#trendArea').get_attribute('d').startswith(line))
+        expect(p.locator('#trendCaption')).to_contain_text('937')
         p.locator('#quotaRange').fill('100')
         expect(p.locator('#quotaHint')).to_have_text('容量已满')
         p.locator('#seats').fill('20'); p.locator('#annual').check()
@@ -89,12 +97,37 @@ class ExtendedExamples(unittest.TestCase):
         expect(p.locator('#book')).to_be_disabled()
         p.locator('[data-slot="14:00"]').click(); p.locator('#book').click()
         expect(p.locator('#bookingStatus')).to_contain_text('未创建真实预约')
+        p.locator('[data-slot="16:00"]').press('Space')
+        expect(p.locator('#bookingStatus')).to_contain_text('原时段 14:00')
+        p.locator('#book').press('Enter')
+        expect(p.locator('[data-slot="16:00"]')).to_be_focused()
+        expect(p.locator('#book')).to_be_disabled()
         p.locator('#advance').click(); p.locator('#advance').click()
         expect(p.locator('#advance')).to_be_disabled()
         p.locator('#undo').click(); expect(p.locator('#taskState')).to_contain_text('制作')
         p.locator('#drawerToggle').click(); expect(p.locator('#inlineDrawer')).to_be_visible()
         p.locator('#drawerClose').click(); expect(p.locator('#inlineDrawer')).to_be_hidden()
         expect(p.locator('#drawerToggle')).to_be_focused()
+        p.keyboard.press('Enter')
+        p.keyboard.press('Tab')
+        p.keyboard.press('Escape')
+        expect(p.locator('#drawerToggle')).to_be_focused()
+        expect(p.locator('#inlineDrawer')).to_be_hidden()
+
+    def test_narrow_long_file_name_and_visible_proxy_focus(self):
+        p = self.page(width=320)
+        name = '秋季图录校样与作者长名单' * 4 + '.csv'
+        p.locator('#csvFile').set_input_files({
+            'name': name, 'mimeType': 'text/csv', 'buffer': b'x' * (1024 * 1024 + 1)
+        })
+        expect(p.locator('#csvFile')).to_have_attribute('aria-invalid', 'true')
+        expect(p.locator('#fileStatus')).to_contain_text(name)
+        self.assertLessEqual(p.evaluate('document.documentElement.scrollWidth-innerWidth'), 0)
+        p.locator('#clearFile').press('Enter')
+        expect(p.locator('#csvFile')).to_be_focused()
+        proxy = p.locator('label[for="csvFile"]')
+        expect(proxy).to_have_css('outline-offset', '0px')
+        expect(proxy).to_have_css('outline-style', 'solid')
 
     def test_comparison_carousel_file_validation_and_checklist(self):
         p = self.page()
@@ -124,6 +157,14 @@ class ExtendedExamples(unittest.TestCase):
         q.press('Enter')
         expect(q).to_have_value('展示长廊')
         expect(q).to_have_attribute('aria-expanded', 'false')
+        q.fill('不存在的场地')
+        expect(p.locator('#placeStatus')).to_contain_text('没有匹配')
+        q.fill('')
+        q.press('ArrowDown')
+        expect(q).to_have_attribute('aria-activedescendant', 'place-option-0')
+        q.press('Tab')
+        expect(p.locator('#placeList')).to_be_hidden()
+        expect(p.locator('#digest')).to_be_focused()
 
     def test_combobox_keyboard_composition_and_save_failure(self):
         p = self.page()
@@ -134,6 +175,8 @@ class ExtendedExamples(unittest.TestCase):
         q.press('ArrowDown'); q.press('Enter')
         expect(p.locator('#placeStatus')).to_have_text('已选择：阅读空间')
         p.locator('#notification').check(); p.locator('#failSave').check(); p.locator('#savePreferences').click()
+        expect(p.locator('#savePreferences')).to_have_attribute('aria-busy', 'true')
+        expect(p.locator('#resetPreferences')).to_be_disabled()
         expect(p.locator('#preferenceStatus')).to_contain_text('失败')
         expect(p.locator('#notification')).to_be_checked(); expect(p.locator('#savePreferences')).to_be_enabled()
         p.locator('#savePreferences').click(); expect(p.locator('#preferenceStatus')).to_contain_text('已保存在此演示会话')

@@ -21,6 +21,9 @@ def inline_fixture():
     css=(ROOT/'cards.css').read_text(encoding='utf-8')
     js=(ROOT/'cards.js').read_text(encoding='utf-8')
     assert '<link rel="stylesheet" href="cards.css">' in html
+    shared='<link rel="stylesheet" href="controls.css">'
+    assert shared in html
+    html=html.replace(shared,'<style>'+(ROOT/'controls.css').read_text(encoding='utf-8')+'</style>')
     assert '<script src="cards.js" defer></script>' in html
     html=html.replace('<link rel="stylesheet" href="cards.css">', '<style>'+css+'</style>')
     return html.replace('<script src="cards.js" defer></script>','').replace('</body>', '<script>'+js+'</script></body>')
@@ -103,6 +106,27 @@ class Cards(unittest.TestCase):
             overflow=p.evaluate("Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-window.innerWidth")
             self.assertLessEqual(overflow,3,(width,overflow))
             p.close()
+
+    def test_keyboard_return_and_narrow_queue_scroll(self):
+        p = self.page(320, 620)
+        trigger = p.locator('[data-card="dispatch"]')
+        p.locator('[data-card="atelier"]').focus()
+        p.keyboard.press('Tab')
+        expect(trigger).to_be_focused()
+        self.assertEqual(trigger.evaluate("e => getComputedStyle(e).outlineOffset"), "0px")
+        self.assertEqual(trigger.evaluate("e => getComputedStyle(e).outlineStyle"), "solid")
+        trigger.press('Enter')
+        expect(p.locator('.sheet-list-row')).to_have_count(6)
+        p.keyboard.press('Tab')
+        expect(p.locator('#donePanel')).to_be_focused()
+        p.keyboard.press('Enter')
+        expect(trigger).to_be_focused()
+        p.keyboard.press('Shift+Tab')
+        p.keyboard.press('Enter')
+        expect(p.locator('#panelTitle')).to_have_text('器物与日常之光')
+        expect(p.locator('#closePanel')).to_be_in_viewport()
+        self.assertEqual(p.locator('#cardDialog').evaluate("e => e.scrollTop"), 0)
+        p.close()
 
     def test_reduced_motion_and_modal_has_no_api_writes(self):
         p=self.page(390,844,'reduce')

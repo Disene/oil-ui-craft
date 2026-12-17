@@ -1,8 +1,59 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Craft · 动效材料</title><link rel="stylesheet" href="effects.css"><script src="effects.js" defer></script></head><body>
-<header><a href="../craft-patterns/index.html">← Craft 组件研究</a><span>SVG · Canvas 2D · WebGL</span></header>
-<main><section class="intro"><p>THREE MOTION MATERIALS</p><h1>光有方向。<br>动效也应如此。</h1><div class="controls"><button id="motionToggle" aria-pressed="false">暂停动效</button><p id="motionStatus" role="status">正在检查当前环境…</p></div></section>
-<section class="effects" aria-label="三种独立动效">
-<article><div class="fx beam" data-effect="beam"><svg viewBox="0 0 600 320" aria-hidden="true"><defs><linearGradient id="beamGradient"><stop stop-color="#5dd4cc"/><stop offset="1" stop-color="#c4b7fe"/></linearGradient><filter id="halo"><feGaussianBlur stdDeviation="5"/></filter></defs><path class="track" d="M-20 255 C160 255 100 70 300 95 S430 270 620 65"/><path class="flow blur" d="M-20 255 C160 255 100 70 300 95 S430 270 620 65"/><path class="flow" d="M-20 255 C160 255 100 70 300 95 S430 270 620 65"/><circle cx="300" cy="95" r="7"/></svg><span>01 / SIGNAL PATH</span></div><h2>流光路径</h2><p>SVG 描边形成流向，暂停时保留可读的轨迹。不是实时业务活动指示。</p></article>
-<article><div class="fx dots" data-effect="dots"><canvas id="dots" aria-hidden="true"></canvas><span>02 / DOT FIELD</span></div><h2>点阵呼吸</h2><p>Canvas 2D 生成低密度波动，移开视野后停止绘制，减少动态效果时保持静态。</p></article>
-<article class="wide"><div class="fx gradient" data-effect="shader"><canvas id="shader" aria-hidden="true"></canvas><div class="gradient-label"><span>03 / FLOW FIELD</span><strong>柔和，不抢走内容。</strong></div></div><div class="caption"><div><h2>流动渐变</h2><p>真正的片元着色器；上下文不可用或丢失时，降级为静态 CSS 背景。</p></div><p id="shaderStatus" role="status">正在初始化 WebGL…</p></div></article>
-</section><footer>无在线依赖或付费服务。暂停、减少动态效果与渲染降级均为实现的一部分。</footer></main></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Craft · 光谱织场</title>
+  <link rel="stylesheet" href="effects.css">
+  <script src="effects.js" defer></script>
+</head>
+<body>
+  <header>
+    <a href="../index.html">← Craft</a>
+    <span id="shaderStatus" role="status">正在检查 WebGL…</span>
+  </header>
+  <main>
+    <div class="heading">
+      <div>
+        <p class="mono">SPECTRAL LOOM</p>
+        <h1>光谱织场</h1>
+      </div>
+      <div class="transport">
+        <p id="motionStatus" role="status"></p>
+        <button id="motionToggle" aria-describedby="motionStatus">暂停动效</button>
+      </div>
+    </div>
+    <div id="stage" role="img" aria-label="青蓝与紫色的光带交叠在星点之间">
+      <canvas id="shader" aria-hidden="true"></canvas>
+      <svg id="beam" viewBox="0 0 1200 440" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="silk">
+            <stop stop-color="#56c5fc"/>
+            <stop offset=".32" stop-color="#7dfff8"/>
+            <stop offset=".59" stop-color="#e3ecff"/>
+            <stop offset=".84" stop-color="#bda1ff"/>
+            <stop offset="1" stop-color="#827fe9"/>
+          </linearGradient>
+        </defs>
+        <g id="threads" fill="none" stroke="url(#silk)"></g>
+      </svg>
+      <canvas id="dots" aria-hidden="true"></canvas>
+    </div>
+    <form aria-label="光影参数">
+      <div class="channel">
+        <label for="arc">流光弧度 <small>SVG</small></label><output for="arc"></output>
+        <input id="arc" type="range" value="65">
+      </div>
+      <div class="channel">
+        <label for="size">星点大小 <small>Canvas 2D</small></label><output for="size"></output>
+        <input id="size" type="range" value="52">
+      </div>
+      <div class="channel">
+        <label for="hue">光带色相 <small id="field">WebGL</small></label><output for="hue"></output>
+        <input id="hue" type="range" max="360" value="0">
+      </div>
+      <button id="reset" type="reset">重置参数</button>
+    </form>
+  </main>
+</body>
+</html>

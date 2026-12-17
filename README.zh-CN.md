@@ -4,9 +4,9 @@
 
 基于 [oil-oil/oil-ui](https://github.com/oil-oil/oil-ui) 的 MIT 开源 Fork。保留上游设计探索、风格比较、截图/录屏和评审流程；按任务补充可运行的交互原型与工程核验。**不是官方 Oil UI Pro，不包含其私有源码，也不宣称审美质量或功能逐项等价。**
 
-上游版本为 `0.37.0`，独立增强版本为 `craft-ux.7`。常规安装读取合并后的 main。
+本目录基于 Oil UI `0.37.0`，独立增强版本为 `craft-ux.8`。常规安装读取合并后的 main。
 
-本次同步上游 `456e6cf`，随仓库提供用于流程设计和真实任务走查的 [Oil UX](skills/oil-ux/SKILL.md)，并补充界面密度、选中态和焦点指引。截图工具支持上游 `--audit` 和 Craft `--focus-check`。Oil 生图积分按本次任务授权使用。 [验证记录](docs/VALIDATION.md#2026-12-17-上游-0370-同步候选)
+本地打开[交互图鉴](examples/index.html)。先去[北桥书店](examples/craft-bookshop/new.html)找书，试试[到货登记](examples/craft-bookshop/edit.html)同时填错两个字段，再到[阅读清单](examples/craft-states/index.html)用 Tab 比较不同的焦点位置。新版把[构图和风格](references/craft-direction.md)、[排版与交互精修](references/craft-polish.md)和[真实浏览器检查](references/tools.md#craft-细节检查)接到原有的 [Oil UX](skills/oil-ux/SKILL.md) 工作流。Oil 生图积分按本次任务授权使用。
 
 ## 现在可以使用什么
 
@@ -16,15 +16,15 @@
 | 既有产品/后台 | 三类修改意图、整理/升级/重塑强度、十类独立工作区选型 | 这是设计方法，不是十套生产后台 |
 | 表单与状态 | 键盘/IME、弹层、失败恢复、列表详情与批量入口 | 按实际任务读取，不全量套用 |
 | 原创组件 | **19 套**：前六种空间卡片 + 十三种交互模式 | 不与官方十九套一一对应 |
-| 特效 | SVG 流光、Canvas 点阵、WebGL 渐变源码及 CSS 降级 | 前轮已验证 WebGL 渲染/恢复与降级；本轮沿用记录 |
+| 特效 | 光谱织场叠加 SVG、Canvas 和 WebGL，支持实时调节、暂停与减动 | WebGL 不可用时显示 CSS 底色和提示 |
 | 界面动效 | 按需读取 [Oil Motion Effect](skills/oil-motion-effect/SKILL.md)，包括 CSS 优先的转场与手势配方、弹簧曲线和逐帧检查 | 使用仓库内的开源配套文件，优先复用项目已有动效 |
-| 小游戏 | 一个可运行的配对游戏，含准备/进行/暂停/胜败/重开 | 不声称覆盖所有类型游戏 |
+| 小游戏 | 记忆庭院有六种原创植物、三档步数、键盘操作、暂停和重开 | 本地单人游戏 |
 | 独立精修 | 最多三轮的可选方法、去作者线索的截图材料工具 | 工具不调用模型，不能证明实际独立评审 |
 | 工程验证 | 可选旅程、谨慎汇总、Fork 更新防覆盖 | 不等于真人/业务/生产验收 |
 
 [打开所有示例](examples/index.html) · [组件说明](references/craft-components.md) · [特效与游戏](references/craft-effects-games.md) · [验证记录](docs/VALIDATION.md)
 
-示例 HTML/CSS/JS 分离，内容全部合成，无在线字体、付费服务或真实账号写入。复制到业务项目时复用其既有设计系统和数据合同，不整包植入第二套系统。
+示例内容全部合成，无在线字体、付费服务或真实账号写入。移植时复用业务项目的设计系统与数据合同，只借用适合的结构、状态和动效。
 
 ## 安装和更新
 
@@ -52,7 +52,13 @@ python -m unittest discover -s tests -p 'test_fork_update.py' -v
 python -m unittest discover -s tests -p 'test_review_packet.py' -v
 ```
 
-历史证据包含 **23/23 聚焦测试**、后续工作台 **7/7**（覆盖有重叠），以及各自提交范围内的 HTTP/WebGL 和独立视觉验证。本轮 0.37.0 同步覆盖实际受影响的工具与交互路径。 [验证记录](docs/VALIDATION.md#2026-12-17-上游-0370-同步候选)
+可以用 `CHROME_PATH` 指向本机 Chromium。下面的命令在仓库根目录运行，核对窄屏与桌面表单。报告的提示涉及选项截字、控件底色、重复外框、中文断行与焦点空间。将提示与原图对照，保留符合实际任务的设计差异。
+
+```sh
+node scripts/shoot.mjs examples/craft-bookshop/edit.html --size 320x844,1280x800 --craft-check --steps "select #store 城市文化中心地下一层联合展售点; fill #qty 0; click button" --out shots
+```
+
+[实测结果与限制](docs/VALIDATION.md) · [公开资料与独立实现](docs/PRO-REFERENCES.md)
 
 ## 来源与许可
 

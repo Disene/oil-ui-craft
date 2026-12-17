@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -53,6 +54,7 @@ def validate(spec: dict) -> tuple[dict, list[dict]]:
 
 
 def launch(playwright, browser_path: str | None):
+    browser_path = browser_path or os.environ.get("CHROME_PATH")
     if browser_path:
         return playwright.chromium.launch(headless=True, executable_path=browser_path), "configured"
     try:

@@ -11,7 +11,7 @@
 ## 执行方式（工具按需）
 
 1. 遵照主 Skill `references/tools.md`，优先使用已有 `scripts/shoot.mjs` 对受影响视口截图或录屏。**不要重新运行独立截图器**。
-2. 关键交互需要可重复验证时，准备一个小 JSON 旅程。首次使用需要用户环境提供 `python3 -m pip install playwright` 和 Chromium，已有浏览器可用 `--browser-path` 指向它。此依赖是**可选**的；如果组织策略禁止安装或启动浏览器，停止并说明“未验证”，不绕过策略。
+2. 关键交互需要可重复验证时，准备一个小 JSON 旅程。使用可选依赖 Python Playwright 和 Chromium。可以用 `--browser-path` 指向现有浏览器，其次读取 `CHROME_PATH`，两者都没有时才自动查找。若环境禁止安装或启动浏览器，注明该项未验证。
 3. 运行旅程：`python3 <skill>/scripts/ux_journey.py --spec <项目内旅程.json> --out <项目内证据目录>/journey`。`<skill>` 指本 Skill 的**绝对安装路径**，不是业务项目当前目录。旅程使用独立浏览器上下文，不共享用户日常浏览器会话；需要鉴权的真实流程必须在已获授权的测试环境中进行。
 4. 选做汇总：`python3 <skill>/scripts/ux_gate.py --shoot <shoot生成目录>/report.json --journey <证据目录>/journey/result.json --out <证据目录>/summary.json`。任一源文件缺失时，不要把缺失当 PASS；只汇总现有且**确实执行过**的任务。
 
