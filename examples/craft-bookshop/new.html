@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>图书查找 · 北桥书店</title>
+  <link rel="stylesheet" href="bookshop.css">
+  <script src="bookshop.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap mast">
+      <a class="brand" href="new.html">
+        <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true">
+          <path fill="currentColor" d="M1 4c6 0 10 1 15 4v20c-5-3-9-4-15-4zm32 0c-6 0-10 1-15 4v20c5-3 9-4 15-4z"/>
+          <path fill="none" stroke="var(--ink)" stroke-width="1.4" d="M1 19Q17 1 33 19M1 23Q17 5 33 23"/>
+        </svg>
+        北桥书店
+      </a>
+      <nav aria-label="书店工作区">
+        <a href="new.html" aria-current="page">查书</a>
+        <a href="edit.html">到货</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro catalog">
+      <h1>图书查找</h1>
+      <label class="search">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+        </svg>
+        <input id="query" type="search" aria-label="按书名搜索" placeholder="输入书名或关键词" autocomplete="off">
+      </label>
+    </div>
+    <div class="columns" aria-hidden="true">
+      <span id="count"></span><span>分类</span><span>架位</span><span>库存</span>
+    </div>
+    <span class="sr" role="status" id="announce"></span>
+    <ul id="list" aria-label="馆藏"></ul>
+    <div id="empty" hidden>
+      <p>没有找到这本书，请换一个关键词。</p>
+      <button class="secondary" id="reset">清空搜索</button>
+    </div>
+    <dialog aria-labelledby="detailTitle">
+      <div class="detail">
+        <div id="cover"></div>
+        <div>
+          <h2 id="detailTitle"></h2>
+          <dl>
+            <dt>分类</dt><dd id="category"></dd>
+            <dt>架位</dt><dd id="shelf"></dd>
+            <dt>库存数量</dt><dd id="quantity"></dd>
+          </dl>
+          <form method="dialog"><button class="primary" autofocus>返回列表</button></form>
+        </div>
+      </div>
+    </dialog>
+  </main>
+  <footer class="wrap"><a href="../index.html">← Craft 示例</a></footer>
+</body>
+</html>

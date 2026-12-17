@@ -65,7 +65,36 @@ node <skill>/scripts/shoot.mjs index.html --size desktop,desktop:full,mobile --r
 
 `--audit` 走查页面的 Tab 路径和布局偏移，`--focus-check` 检查指定步骤落到的控件轮廓。两者可与 `--steps` 同用。截图工具在 500 CSS px 以下（含 500）模拟触控，桌面窄弹窗和侧栏应在实际桌面宿主复核输入方式和仅悬停提示。
 
-对受影响路径用 `--focus-check --size desktop,mobile --steps "focus: key Tab; key Tab"`，从真实入口 Tab 到目标。每张视口图的 `report.json.focusOutline` 记录活动控件与可测的 CSS 描边宽度、间距（单位为 CSS px）。可测外间距超过 4px 时，`lint` 追加 `focusOutlineGap` 提示复核。没有 `:focus-visible` 目标时，或环由原生样式、阴影、伪元素、代理控件等绘制时，报告给出未测状态。核对截图里的真实边界、可见性与遮挡，提示或无提示都不能替代视觉核验。 [焦点设计](craft-interaction.md#焦点轮廓与控件边界)
+对受影响路径用 `--focus-check --size desktop,mobile --steps "focus: key Tab; key Tab"`，从真实入口 Tab 到目标。每张视口图在 `report.json` 的对应数组项中记录 `focusOutline`，包含活动控件与可测的描边宽度、间距（CSS px）。外距超过 4px 时提示复核归属感。这个经验值不构成合规或审美标准。没有 `:focus-visible` 目标，或轮廓由原生样式、阴影、伪元素、代理控件等绘制时，看报告中的未测状态并实看截图。[焦点设计](craft-interaction.md#焦点轮廓与控件边界)
+
+### Craft 细节检查
+
+标准截图加 `--craft-check`，默认截图用法不变。以下命令从仓库根目录运行，换成实际页面时按其选择器和允许执行的动作调整。
+
+```sh
+node scripts/shoot.mjs examples/craft-bookshop/edit.html --root examples --size 1280x800,390x844,320x844 --craft-check --steps "select #store 城市文化中心地下一层联合展售点; fill #qty 0; click button[type=submit]" --out shots
+```
+
+| `lint` 提示 | 到原图核对 |
+| --- | --- |
+| `craftInlineLink` | 简单正文链接与邻文字形相同，无下划线等常见线索，且同色或实色之间的对比度低于 3∶1。此处只比较两种文字颜色。还需看各自对背景的对比度、触屏与键盘反馈。导航和独立入口另看。 |
+| `craftPickerSpace`、`craftPickerDouble` | 原生单选框有可量取的末端小图标时，检查图标加内缩是否超出预留宽度，或是否同时启用原生箭头。适用于单层定尺寸背景图和部分绝对定位的 picker 图标。系统菜单、外层伪元素和复合控件看实图。 |
+| `craftComboTarget` | 已展开的组合框仍指向不存在或隐藏的活动候选。输入筛选词后试方向键、Enter 与取消。 |
+| `craftSelectWidth` | 估算单选框当前值与最长选项宽度。系统箭头按 16px 估算，`base-select` 绝对定位在内边距里的图标不重复扣宽。浏览器差异与完整值另行展示需结合实图判断。 |
+| `craftSelectFamily` | 对照画面里静止、可用的单选 select 与同组首项，提示字体、内距、表面高度、底色、圆角、上边线、箭头模式和可量取图标的差异。普通表单与弹窗默认同组，各工具栏、导航和表格单独看。明确有用途的变体可在组件或容器上标 `data-craft-variant="compact"`，同名变体仍互相比较。首项不一定正确。用户态、跨页面、自绘组合框和弹出菜单要另看实图。 |
+| `craftFieldSurface` | 同表单、字段组或对话框内的输入和选择底色不同。只比较可解析的纯色及其透明祖先，复杂图层和有意的状态差异需目测。 |
+| `craftFrame` | 表单分组和输入框都有四边描边、相同正圆角。试着拿掉外框比较层级。 |
+| `craftOrphan` | 简单中文标题、表头、加粗文本或 Craft 组合框可见选值的最后一字另起一行。检查列宽、断行及内容，不自动缩小字体。 |
+| `craftLabelBreak` | 两至四字的中文短标签或表头最后一个字单独换行。检查窄列和相邻按钮，刻意的竖排另判。 |
+| `craftStatusOverlap` | 固定的状态或告警与页头、主标题、主区聚焦按钮的文字矩形相交。需要在反馈仍显示时截图，实际堆叠与透明效果看原图。 |
+| `focusOutlineGap` | 有可见焦点时测量描边。专门验证某一步是否真的落到焦点时再加 `--focus-check`。 |
+| `craftFocusLayers` | 当前报错字段有异色边框和显式外轮廓或单层实心外环，含零间距、程序聚焦及紧贴的直接父层。空提交后立刻截图，再按 Tab 回看。跳过系统强制色、自动轮廓。多重阴影、伪元素及复杂包裹层需看实图。 |
+| `craftFocusConflict` | 正常字段聚焦时，边框和轮廓与同一表单内另一可见字段的错误边色相同。检查移动焦点时错误是否仍然清楚。只检查有明显色相的实色，不按颜色名称判定。 |
+| `craftFocusClip`、`craftFocusOverlap` | 将轮廓宽度与偏移相加，比较外扩范围、滚动或裁切容器和相邻可聚焦元素。估算基于单个矩形，不涵盖多行、变换、圆角细节、层叠顺序与阴影。无提示时仍需看颜色、形状和选中态。 |
+
+检测本身不改表单值，不打开选项，不代替键盘路径。可加 `--audit` 走查 Tab。结果是待复核线索，检查通过不涵盖业务、可访问性或视觉品质。不要对缩略图、录屏或动效序列使用此选项。
+
+**先核对截图里的状态是否正确。** 如果用 `key Tab; key Enter` 后仍停在列表，不能把这张图当成详情证据。在 Windows Chrome 158 上，上游与 Fork 的截图脚本都曾停在已聚焦按钮。用真实点击补拍目标画面，另用浏览器或[工程旅程](engineering-acceptance.md)的 `press`、`expectVisible` 和 `expectFocused` 验证键盘激活与返回。点击成功不代表键盘通过。
 
 ### 检索和下载真实素材
 

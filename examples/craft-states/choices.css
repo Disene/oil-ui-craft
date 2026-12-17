@@ -1,0 +1,87 @@
+/* Use the picker glyph itself for the large print sample. */
+.mast, main { width: min(calc(100% - 2 * var(--gutter)), 1080px); padding-inline: 0 }
+.mast { border-bottom: 1px solid var(--line) }
+h1 { font-size: clamp(2rem, 4.2vw, 3.5rem); letter-spacing: -.04em; margin-block: clamp(24px, 5vh, 60px) var(--xl) }
+h2 { font-size: 1.25rem }
+.specimens, .links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3.8vw, 56px) }
+.drawing {
+  display: grid;
+  place-items: center;
+  height: clamp(110px, 19vh, 210px);
+  margin-bottom: var(--lg);
+  background: var(--wash);
+  background-image: linear-gradient(to right, transparent calc(50% - .5px), #2056ca24 50%, transparent calc(50% + .5px)),
+    linear-gradient(to top, transparent calc(50% - .5px), #2056ca24 50%, transparent calc(50% + .5px));
+}
+.indicator-sample {
+  display: block;
+  width: clamp(64px, 6vw, 96px);
+  aspect-ratio: 1;
+  background: var(--accent);
+  mask: var(--indicator) center / contain no-repeat;
+}
+label, .links h2 { display: block; font: 500 .9375rem/1.5 system-ui, sans-serif; color: var(--muted); margin-block: var(--lg) var(--sm) }
+select {
+  min-width: 0;
+  width: 100%;
+  height: var(--control-height);
+  padding-inline: var(--gap);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.4;
+  border-radius: var(--control-radius);
+  border: 1px solid var(--control-edge);
+  background-color: var(--paper);
+  scroll-margin-block: 24px;
+}
+select:focus-visible { border-color: var(--focus); outline: 2px solid var(--focus); outline-offset: 0 }
+.links { margin-block: clamp(32px, 6vh, 72px); border-top: 1px solid var(--line) }
+.links h2 { margin-bottom: var(--gap) }
+.links p { line-height: 1.85; padding-top: 6px }
+.links p a { text-decoration: underline; text-decoration-thickness: .07em; text-underline-offset: .22em; color: var(--accent) }
+.links a:focus-visible { outline-width: 2px; outline-offset: 2px }
+.destination {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  gap: var(--sm);
+  color: var(--accent);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  select:hover { border-color: var(--ink) }
+  .links p a:hover { text-decoration-thickness: .13em }
+  .destination:hover, .links p a:hover { color: var(--ink) }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .destination .glyph { transition: translate 160ms ease-out }
+  .destination:hover .glyph { translate: 3px }
+}
+@media (max-width: 850px) {
+  .specimens, .links { grid-template-columns: minmax(0, 1fr) }
+  .specimens section {
+    display: grid;
+    grid-template-columns: clamp(68px, 17vw, 126px) minmax(0, 1fr);
+    gap: 2px var(--md);
+    align-items: center;
+  }
+  .drawing { grid-row: 1 / 4; height: 100%; margin: 0 }
+  .indicator-sample { width: clamp(40px, 9vw, 64px) }
+  .specimens h2 { font-size: 1.125rem }
+  label { margin: 2px 0 4px; font-size: .875rem }
+  .links { padding-top: var(--lg) }
+  .links h2 { margin-block: 0 4px }
+  .links p { padding: 0 }
+}
+@media (max-width: 455px) {
+  .specimens section { grid-template-columns: 2.75rem minmax(0, 1fr); gap: var(--sm) var(--gap) }
+  .specimens h2 { grid-column: 2 }
+  .drawing { grid-area: 1 / 1; height: 2.75rem }
+  .indicator-sample { width: 32px }
+  label, select { grid-column: 1 / -1; margin: 0 }
+}
+@media (forced-colors: active) {
+  .drawing { display: none }
+  .specimens section { display: block }
+  .links a:focus-visible, select:focus-visible { outline-color: Highlight }
+}

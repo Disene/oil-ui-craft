@@ -98,6 +98,101 @@ class WorkspaceFixtureTests(unittest.TestCase):
         ])
 
 
+    def test_edit_and_cross_filter_batch(self):
+        from playwright.sync_api import sync_playwright, expect
+        with sync_playwright() as pw:
+            browser, _ = ux_journey.launch(pw, None)
+            try:
+                page = browser.new_page(viewport={"width": 390, "height": 844})
+                page.goto(self.fixture.as_uri())
+                page.locator('[data-select="content-editor"]').check()
+                page.select_option("#state", "off")
+                page.locator('[data-select="former-support"]').check()
+                expect(page.locator("#selectedCount")).to_contain_text("筛选外 1 个")
+                page.click("#jump")
+                expect(page.locator("#bulkTargets li")).to_have_count(2)
+                expect(page.locator("#impact")).to_contain_text("将修改 1 个")
+                page.click("#applyBatch")
+                expect(page.locator("#selectedBar")).to_be_hidden()
+                expect(page.locator(".accountrow")).to_have_count(2)
+                page.click('[data-open="content-editor"]')
+                page.click("#edit")
+                page.fill("#displayName", " ")
+                page.click("#save")
+                expect(page.locator("#displayName")).to_be_focused()
+                expect(page.locator("#formError")).to_be_visible()
+                page.fill("#displayName", "跨境业务亚太地区多语言售后支持团队")
+                page.select_option("#newState", "on")
+                page.click("#save")
+                expect(page.locator("#receipt")).to_contain_text("已移出")
+                expect(page.locator(".accountrow")).to_have_count(1)
+                page.click("#reset")
+                page.click('[data-open="content-editor"]')
+                expect(page.locator("#detailTitle")).to_have_text("跨境业务亚太地区多语言售后支持团队")
+                expect(page.locator("#detailInfo")).to_contain_text("启用")
+            finally:
+                browser.close()
+
+    def test_create_duplicate_import_and_keyboard_focus(self):
+        from playwright.sync_api import sync_playwright, expect
+        with sync_playwright() as pw:
+            browser, _ = ux_journey.launch(pw, None)
+            try:
+                page = browser.new_page(viewport={"width": 1440, "height": 900})
+                page.goto(self.fixture.as_uri())
+                fields = page.locator("#filter input,#filter select")
+                geometry = fields.evaluate_all("""els => els.map(el => {
+                  const s = getComputedStyle(el);
+                  return [s.backgroundColor, s.height, s.border, s.borderRadius];
+                })""")
+                self.assertEqual(geometry, [geometry[0]] * 3)
+                page.keyboard.press("/")
+                expect(page.locator("#query")).to_be_focused()
+                page.keyboard.press("Tab")
+                expect(page.locator("#role")).to_be_focused()
+                expect(page.locator("#role")).to_have_css("outline-offset", "0px")
+                role = page.locator("#role")
+                self.assertTrue(role.evaluate("""el => {
+                  const s = getComputedStyle(el);
+                  return s.outlineStyle === 'solid' && s.outlineColor === s.borderTopColor;
+                }"""))
+                page.click('[data-demo="创建"]')
+                page.click("#save")
+                name = page.locator("#displayName")
+                expect(name).to_be_focused()
+                expect(name).to_have_attribute("aria-describedby", "formError")
+                name.hover()
+                edge = name.evaluate("el => getComputedStyle(el).outlineColor")
+                expect(name).to_have_css("outline-style", "solid")
+                expect(name).to_have_css("border-top-color", edge)
+                expect(page.locator("#identifier")).to_have_css("border", geometry[0][2])
+                page.keyboard.press("Tab")
+                expect(name).not_to_have_css("border-top-color", edge)
+                expect(page.locator("#formError")).to_be_visible()
+                page.fill("#displayName", "林悦")
+                expect(page.locator("#formError")).to_be_hidden()
+                page.fill("#identifier", "new-editor")
+                page.click("#save")
+                expect(page.locator("#detailTitle")).to_have_text("林悦")
+                page.click('[data-demo="导入"]')
+                lines = "温言, editor-west\n陈曦, NEW-EDITOR"
+                page.fill("#importList", lines)
+                page.click("#save")
+                expect(page.locator("#formError")).to_contain_text("第 2 行")
+                expect(page.locator("#importList")).to_have_value(lines)
+                expect(page.locator(".accountrow")).to_have_count(11)
+                page.fill("#importList", lines.replace("NEW-EDITOR", "editor-east"))
+                page.click("#save")
+                expect(page.locator(".accountrow")).to_have_count(13)
+                page.click('[data-demo="操作记录"]')
+                expect(page.locator("#logs li")).to_have_count(2)
+                page.keyboard.press("Escape")
+                expect(page.locator('[data-demo="操作记录"]')).to_be_focused()
+                page.reload()
+                expect(page.locator(".accountrow")).to_have_count(10)
+            finally:
+                browser.close()
+
     def test_account_name_hover_is_not_underline(self):
         from playwright.sync_api import sync_playwright
         with sync_playwright() as pw:

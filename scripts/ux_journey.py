@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
+import math
+import os
 from pathlib import Path
 import re
 import shutil
@@ -12,20 +14,21 @@ import sys
 import time
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
-ACTIONS = {
+GEOMETRY_ACTIONS = {"hover", "rememberBox", "expectSameBox"}
+ACTIONS = GEOMETRY_ACTIONS | {
     "loadHtml", "goto", "click", "fill", "press", "selectOption", "check", "uncheck",
-    "expectVisible", "expectHidden", "expectText", "expectValue", "expectCount",
+    "expectVisible", "expectHidden", "expectText", "expectValue", "expectFormValue", "expectCount",
     "expectAttribute", "expectUrl", "expectFocused", "expectNoDocumentOverflow", "screenshot",
 }
 
 
 def clean_url(url: str) -> str:
-    """Avoid leaking common credentials in query strings and fragments."""
+    """Strip userinfo, fragments and common credentials in query strings."""
     try:
         p = urlsplit(url)
         query = [(k, "REDACTED" if re.search(r"token|secret|key|password|session|auth|code", k, re.I) else v)
                  for k, v in parse_qsl(p.query, keep_blank_values=True)]
-        return urlunsplit((p.scheme, p.netloc, p.path, urlencode(query), ""))
+        return urlunsplit((p.scheme, p.netloc.rsplit("@", 1)[-1], p.path, urlencode(query), ""))
     except ValueError:
         return "[invalid URL]"
 
@@ -36,9 +39,31 @@ def validate(spec: dict) -> tuple[dict, list[dict]]:
     steps = spec.get("steps")
     if not isinstance(steps, list) or not 1 <= len(steps) <= 100:
         raise ValueError("spec.steps must contain 1–100 steps")
+    remembered = set()
     for i, step in enumerate(steps, 1):
         if not isinstance(step, dict) or step.get("action") not in ACTIONS:
             raise ValueError(f"step {i}: unsupported action")
+        if step["action"] in GEOMETRY_ACTIONS:
+            target = step.get("target")
+            if not isinstance(target, str) or not target.strip():
+                raise ValueError(f"step {i}: target selector required")
+            if step["action"] == "rememberBox":
+                remembered.add(target)
+            elif step["action"] == "expectSameBox":
+                if target not in remembered:
+                    raise ValueError(f"step {i}: rememberBox required for the same selector")
+                tolerance = step.get("tolerance", 0.5)
+                if type(tolerance) not in (int, float) or not 0 <= tolerance < math.inf:
+                    raise ValueError(f"step {i}: tolerance must be a finite nonnegative number")
+                if not isinstance(step.get("sizeOnly", False), bool):
+                    raise ValueError(f"step {i}: sizeOnly must be boolean")
+        if step["action"] == "expectFormValue":
+            if not all(isinstance(step.get(key), str) and step[key].strip() for key in ("target", "name")):
+                raise ValueError(f"step {i}: form selector and field name required")
+            expected = step.get("value")
+            if not (isinstance(expected, str) or
+                    (isinstance(expected, list) and all(isinstance(v, str) for v in expected))):
+                raise ValueError(f"step {i}: expected a string or ordered list of strings")
         if step["action"] in {"click", "fill", "selectOption", "check", "uncheck", "expectVisible",
                               "expectHidden", "expectText", "expectValue", "expectCount", "expectAttribute",
                               "expectFocused"} and not isinstance(step.get("target"), str):
@@ -53,6 +78,7 @@ def validate(spec: dict) -> tuple[dict, list[dict]]:
 
 
 def launch(playwright, browser_path: str | None):
+    browser_path = browser_path or os.environ.get("CHROME_PATH")
     if browser_path:
         return playwright.chromium.launch(headless=True, executable_path=browser_path), "configured"
     try:
@@ -65,7 +91,8 @@ def launch(playwright, browser_path: str | None):
         return playwright.chromium.launch(headless=True, executable_path=executable), "system-browser"
 
 
-def perform(page, step: dict, index: int, output: Path, base_url: str) -> str | None:
+def perform(page, step: dict, index: int, output: Path, base_url: str,
+            boxes: dict, record: dict) -> str | None:
     from playwright.sync_api import expect
 
     action = step["action"]
@@ -87,6 +114,27 @@ def perform(page, step: dict, index: int, output: Path, base_url: str) -> str | 
         response = page.goto(address, wait_until="domcontentloaded", timeout=timeout)
         if response and response.status >= 400:
             raise AssertionError(f"Navigation HTTP {response.status}")
+    elif action == "hover":
+        locator.hover(timeout=timeout)
+    elif action in {"rememberBox", "expectSameBox"}:
+        # Strict lookup. Wait for the same node to settle without scrolling it into view.
+        node = locator.element_handle(timeout=timeout)
+        node.wait_for_element_state("stable", timeout=timeout)
+        if not node.is_visible():
+            raise AssertionError("Visible box required")
+        box = node.evaluate("""el => {
+            const {x, y, width, height} = el.getBoundingClientRect();
+            return {x: x + window.scrollX, y: y + window.scrollY, width, height};
+        }""")
+        if action == "rememberBox":
+            boxes[target] = box
+        else:
+            keys = ("width", "height") if step.get("sizeOnly") else box.keys()
+            delta = {k: box[k] - boxes[target][k] for k in keys}
+            tolerance = step.get("tolerance", 0.5)
+            record.update({"delta_px": delta, "tolerance_px": tolerance})
+            if any(abs(d) > tolerance for d in delta.values()):
+                raise AssertionError("Box change exceeded tolerance")
     elif action == "click":
         locator.click(timeout=timeout)
     elif action == "fill":
@@ -108,6 +156,17 @@ def perform(page, step: dict, index: int, output: Path, base_url: str) -> str | 
         expect(locator).to_contain_text(str(step["value"]), timeout=timeout)
     elif action == "expectValue":
         expect(locator).to_have_value(str(step["value"]), timeout=timeout)
+    elif action == "expectFormValue":
+        # Snapshot once after the preceding UI assertion. FormData fires a
+        # formdata event; don't poll, submit, or copy actual values to the log.
+        values = step["value"] if isinstance(step["value"], list) else [step["value"]]
+        matches = locator.evaluate("""(form, {name, expected}) => {
+            if (!(form instanceof HTMLFormElement)) return false;
+            const actual = new FormData(form).getAll(name);
+            return actual.length === expected.length && actual.every((v, i) => v === expected[i]);
+        }""", {"name": step["name"], "expected": values}, timeout=timeout)
+        if not matches:
+            raise AssertionError("Form field sequence did not match")
     elif action == "expectCount":
         expect(locator).to_have_count(int(step["value"]), timeout=timeout)
     elif action == "expectAttribute":
@@ -146,23 +205,26 @@ def run(spec: dict, output: Path, browser_path: str | None = None) -> dict:
                 # Deliberately do not save full console messages: customer data can appear in logs.
                 page.on("pageerror", lambda _: result["browser_errors"].append("uncaught-pageerror"))
                 page.on("console", lambda m: result["browser_errors"].append("console-error") if m.type == "error" else None)
+                boxes = {}
                 for index, step in enumerate(steps, 1):
                     started = time.monotonic()
                     record = {"index": index, "action": step["action"], "status": "pass"}
                     try:
-                        shot = perform(page, step, index, output, spec.get("baseUrl", ""))
+                        shot = perform(page, step, index, output, spec.get("baseUrl", ""), boxes, record)
                         if shot:
                             record["screenshot"] = shot
                     except Exception as exc:
                         record.update({"status": "fail", "reason": f"{type(exc).__name__} during {step['action']}"})
-                        try:
-                            filename = f"failed-step-{index:02d}.png"
-                            page.screenshot(path=str(output / filename), animations="disabled")
-                            record["screenshot"] = filename
-                        except Exception:
-                            pass
+                        if step["action"] not in GEOMETRY_ACTIONS:
+                            try:
+                                filename = f"failed-step-{index:02d}.png"
+                                page.screenshot(path=str(output / filename), animations="disabled")
+                                record["screenshot"] = filename
+                            except Exception:
+                                pass
                     record["duration_ms"] = round((time.monotonic() - started) * 1000)
-                    record["url"] = clean_url(page.url)
+                    if step["action"] not in GEOMETRY_ACTIONS:
+                        record["url"] = clean_url(page.url)
                     result["steps"].append(record)
                     if record["status"] != "pass":
                         break
@@ -173,6 +235,7 @@ def run(spec: dict, output: Path, browser_path: str | None = None) -> dict:
             finally:
                 browser.close()
     except Exception as exc:
+        result["execution_status"] = result["status"] = "fail"
         result["error"] = f"{type(exc).__name__}: browser or specification failure"
     (output / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return result

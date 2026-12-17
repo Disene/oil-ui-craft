@@ -1,0 +1,144 @@
+/* The links are usable without JS. Wide screens show a single print,
+   compact screens and touch devices show one crop per destination. */
+body { display: grid; min-height: 100svh; grid-template-rows: auto 1fr auto }
+.mast, main, footer {
+  width: min(100% - var(--gutter) * 2, 1248px);
+  margin-inline: auto;
+  padding-inline: 0;
+}
+.mast { padding-block: clamp(16px, 3.5vh, 40px) }
+.logotype { display: flex; align-items: center; font: 700 25px/1 Arial,sans-serif; letter-spacing: -.055em }
+.logotype img { margin-inline-end: 11px }
+.logotype em { font: italic 1.14em/1 Georgia,serif; margin-inline-start: .21em; letter-spacing: -.06em }
+.edition, .no, footer span:last-child { color: var(--muted); font: .875rem var(--mono) }
+main { position: relative; align-self: center; margin-block: clamp(22px, 4vh, 60px); --side: 46% }
+h1 { font-size: clamp(46px, 4.5vw, 68px); letter-spacing: -.018em; margin-bottom: clamp(18px, 3.5vh, 42px); line-height: 1.18 }
+nav { width: var(--side) }
+nav a {
+  display: grid; align-items: center;
+  grid-template-columns: minmax(30px, .62fr) minmax(6.5rem, 2fr) minmax(0, 3fr) auto;
+  gap: var(--sm);
+  padding: var(--sm) var(--gap) var(--sm) var(--sm);
+  min-height: clamp(52px, 6.45vh, 76px);
+  border-block-start: 1px solid var(--line);
+}
+nav a:last-child { border-block-end: 1px solid var(--line) }
+nav strong { font-size: clamp(17px, 1.42vw, 21px); font-weight: 620; line-height: 1.36 }
+nav small { color: var(--muted); font-size: .9375rem; line-height: 1.55 }
+nav .glyph { color: var(--muted); stroke-width: 1.45 }
+nav a:focus-visible { outline-offset: -2px; outline-width: 2px; background-color: var(--wash) }
+nav a:is(:focus-visible,:active) :is(strong,.no,.glyph) { color: var(--accent) }
+footer { padding-block: var(--lg); font-size: .875rem }
+.plate {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--stock, #e4e8eb);
+}
+.print { display: block; width: 77cqw; max-width: 82cqh; box-shadow: 0 12px 36px -13px #1a293936, 0 2px 6px -1px #1a293916 }
+.print img { width: 100%; display: block }
+.receipt { --stock: #e0e6ee }
+.receipt img { border: 14px solid var(--paper) }
+.profile { --stock: #d3def1 }
+.profile .print { max-width: 45cqh }
+.poster { --stock: #e0c298 }
+.poster .print { width: min(82cqw, 89cqh); transform: rotate(3deg); box-shadow: 2px 8px 25px #5425053d }
+.ticket { --stock: #d4b4a0 }
+.ticket .print { width: min(74cqw, 82cqh); transform: rotate(-3deg); box-shadow: 0 9px 28px #63381334 }
+.focus { --stock: #dfe4f1 }
+.menu { --stock: #d9dcd9 }
+.menu .print { width: min(73cqw, 89cqh); padding: 3cqw; background: var(--bg) }
+.silk { --stock: #111628 }
+.silk .print { width: 100%; height: 100%; box-shadow: none }
+.silk img { height: 100%; object-fit: cover }
+.garden { --stock: #e9e5d8 }
+.garden .print { width: min(84cqw, 86cqh); box-shadow: none }
+
+/* A physical cover of the actual first book, set on uncoated stock. */
+.book {
+  background:
+    linear-gradient(145deg, #fff6, transparent 36%, #96908012 55%, transparent 84%),
+    linear-gradient(124deg, #e5dfd3, #e9e5dc 50%, #d6cfc3);
+}
+.book .print {
+  position: relative;
+  width: min(58cqw, 51cqh);
+  transform: rotate(-9deg);
+  box-shadow: 0 1px 2px #171a28a1, 1px 6px 0 #192e67,
+    2px 8px 6px #13122a7a, 7px 20px 16px -5px #27201b4a, 12px 35px 34px -6px #27201b38;
+}
+.book .print, .book img { border-radius: 1.6cqw 2px 2px 1.6cqw / .75cqw 2px 2px .75cqw }
+.book .print::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 2px 1px #ffffff36, inset 0 -2px 3px #06153370, inset -1px 0 #0114393d;
+  background: linear-gradient(90deg, #02113696, #ffffff36 1.5%, #ffffff09 3%, #06174f1a 4%,
+    #04102f80 5.2%, #fff2 5.9%, transparent 6.8%, transparent 96%, #09205914);
+}
+.book .print::after {
+  content: "";
+  position: absolute;
+  inset: auto .35cqw -.65cqw 1cqw;
+  height: .72cqw;
+  transform: skewX(20deg);
+  background: repeating-linear-gradient(#aca89f, #e6e4dc 1px, #cec8ba 2px);
+}
+@media (min-width: 941px) and (hover: hover) and (pointer: fine) {
+  .plate {
+    position: absolute; inset: 0 0 0 auto; width: 48.5%;
+    opacity: 0; pointer-events: none;
+  }
+  nav a[data-preview] .plate { opacity: 1; z-index: 1; pointer-events: auto }
+  nav a[data-preview] :is(strong,.no,.glyph) { color: var(--accent) }
+  nav a[data-preview] .no::after {
+    content: ""; display: inline-block; width: .6em; margin-inline-start: .3em;
+    border-block-start: 2px solid currentColor; vertical-align: middle;
+  }
+  nav a[data-preview] .glyph { translate: 4px }
+  @media (prefers-reduced-motion: no-preference) {
+    nav .glyph { transition: translate 180ms ease-out, color 140ms ease-out }
+    .plate { transition: opacity 160ms ease-out 85ms }
+    [data-preview] .plate { transition: opacity 170ms ease-out }
+    .plate .print { transition: translate 300ms cubic-bezier(.2,.78,.2,1); translate: 0 12px }
+    [data-preview] .plate .print { translate: 0 0 }
+  }
+}
+@media (max-width: 940px), (hover: none), (pointer: coarse), (pointer: none) {
+  .mast, main, footer { max-inline-size: 730px }
+  .mast { padding-block: 18px }
+  .logotype { font-size: 21px }
+  .logotype img { width: 31px; height: 31px; margin-inline-end: 8px }
+  .edition, footer, footer span:last-child { font-size: .8125rem }
+  main { --side: 100%; margin-block: 20px }
+  h1 { font-size: clamp(34px, 7vw, 49px); margin-bottom: var(--lg) }
+  nav a { grid-template-columns: 84px 1fr 1.4fr auto; gap: 3px var(--md); padding: var(--gap) var(--xs) var(--gap) 0 }
+  nav a:focus-visible { outline-offset: 1px }
+  .no { display: none }
+  .plate { width: 100%; aspect-ratio: 1.18 }
+  .print { width: 78cqw; box-shadow: none }
+  .book .print { box-shadow: 0 1px 1px #13122a66, 2px 4px 6px #27201b38 }
+  .receipt img { border-width: 1px }
+  .profile img { object-fit: cover; object-position: top; height: 92cqh }
+  .profile .print { width: 80cqw; max-width: none; transform: translateY(10%) }
+  .poster .print, .garden .print, .ticket .print { width: 100%; max-width: none; transform: none }
+}
+@media (max-width: 600px) {
+  nav a { grid-template-columns: 64px 1fr auto; column-gap: var(--gap) }
+  .plate { grid-area: 1/1/3/2 }
+  nav strong { align-self: end }
+  nav small { grid-column: 2; align-self: start; font-size: .875rem }
+  nav .glyph { grid-area: 1/3/3/4 }
+}
+@media (max-width: 320px) {
+  .edition, footer span:last-child { font-size: .75rem }
+  nav a { grid-template-columns: 56px 1fr auto }
+}
+@media (forced-colors: active) {
+  nav a { border-color: CanvasText }
+  .print { box-shadow: none }
+}

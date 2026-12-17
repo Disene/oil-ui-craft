@@ -1,0 +1,132 @@
+/* Optional local tokens inherit from the host. Defaults work with this file alone. */
+.craft-combo { display: grid; grid-template-columns: minmax(0, 1fr); position: relative; min-width: 0; color: var(--ink, #202c36); overflow-wrap: anywhere }
+.craft-combo, .craft-combo * { box-sizing: border-box }
+.craft-combo [hidden] { display: none !important }
+.craft-combo :is(input, button, p, ul) { font: inherit; color: inherit; margin: 0 }
+.craft-combo input:is(:focus-visible, [aria-invalid=true]:focus), .craft-combo button:focus-visible {
+  outline: 3px solid var(--focus, #164adc); outline-offset: 0;
+}
+.craft-combo svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.craft-combo button[aria-expanded="true"] svg { rotate: 180deg }
+.craft-combo [role="status"] {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+/* A collapsed selection can wrap. The actual input keeps its label, value and hit area. */
+.craft-combo .combo-value {
+  grid-area: 1 / 1;
+  align-content: center;
+  position: relative;
+  pointer-events: none;
+  background: var(--paper, #fff);
+  margin: 1px;
+  padding-block: var(--sm, 8px);
+  padding-inline: var(--gap, 12px) calc(var(--control-height, 44px) + var(--xs, 4px));
+  border-radius: var(--control-radius, 6px);
+}
+.craft-combo .combo-value:empty { display: none }
+.craft-combo .combo-value, .craft-combo [role="option"] { text-wrap: balance }
+.craft-combo input[aria-expanded="true"] + .combo-value:not([data-browse]) { visibility: hidden }
+.craft-combo input:disabled + .combo-value { color: var(--muted, #53616e); background: var(--bg, #f7f7f4) }
+.craft-combo .combo-value, .craft-combo input { font: inherit }
+.craft-combo input {
+  grid-area: 1 / 1;
+  min-height: var(--control-height, 44px);
+  width: 100%;
+  min-width: 0;
+  background: var(--paper, #fff);
+  border: 1px solid var(--control-edge, #788491);
+  border-radius: var(--control-radius, 6px);
+  padding-block: var(--sm, 8px);
+  padding-inline: var(--gap, 12px) calc(var(--control-height, 44px) + var(--xs, 4px));
+}
+.craft-combo input[aria-invalid=true] { border-color: var(--error, #a52919) }
+.craft-combo-error:not([hidden]) { display: block; color: var(--error, #a52919); font-size: .9375rem; margin-top: var(--xs, 4px) }
+.craft-combo input::placeholder { color: var(--muted, #53616e) }
+.craft-combo:hover input:enabled:not([aria-invalid=true], :focus-visible) { border-color: var(--accent, #2056ca) }
+.craft-combo input:is(:focus-visible, [aria-invalid=true]:focus) { border-color: var(--focus, #164adc); transition: none }
+.craft-combo button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0;
+  transform: translateY(-50%);
+  height: var(--control-height, 44px);
+  width: var(--control-height, 44px);
+  border: 0;
+  border-radius: calc(var(--control-radius, 6px) + var(--sm, 8px));
+  background: transparent content-box;
+  padding: var(--sm, 8px);
+  color: var(--muted, #53616e);
+}
+.craft-combo button[aria-expanded="true"], .craft-combo button:enabled:hover { color: var(--accent, #2056ca) }
+@media (hover: hover) {
+  .craft-combo button:enabled:hover { background: var(--wash, #edf3fc) content-box }
+}
+.craft-combo .suggestions {
+  z-index: 1;
+  line-height: 1.6;
+  position: absolute;
+  inset: calc(100% + var(--sm, 8px)) 0 auto;
+  background: var(--paper, #fff);
+  border-radius: calc(var(--control-radius, 6px) + var(--xs, 4px));
+  border: 1px solid var(--line, #dfe4e3);
+  box-shadow: 0 2px 4px rgb(32 44 54 / .06), 0 8px 20px rgb(32 44 54 / .10);
+  padding: var(--xs, 4px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  transform-origin: top;
+  --entry-y: -4px;
+}
+.craft-combo .suggestions.above {
+  inset-block: auto calc(100% + var(--sm, 8px));
+  transform-origin: bottom;
+  --entry-y: 4px;
+}
+.craft-combo ul { list-style: none; padding: 0 }
+.craft-combo ul li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm, 8px);
+  min-height: var(--control-height, 44px);
+  padding: var(--sm, 8px) var(--gap, 12px);
+  cursor: pointer;
+  border-radius: var(--control-radius, 6px);
+}
+.craft-combo ul [aria-selected="true"] { color: var(--accent, #2056ca); font-weight: 600 }
+.craft-combo ul [aria-selected="false"] svg { visibility: hidden }
+@media (hover: hover) {
+  .craft-combo ul li:not([aria-disabled]):hover { background: var(--bg, #f7f7f4) }
+}
+.craft-combo ul li[data-active] { background: var(--wash, #edf3fc); outline: 2px solid var(--focus, #164adc); outline-offset: -2px }
+.craft-combo ul li:not([aria-disabled]):active {
+  background: color-mix(in srgb, var(--accent, #2056ca) 16%, var(--paper, #fff));
+}
+.craft-combo .combo-help, .craft-combo .combo-empty { padding: var(--sm, 8px) var(--gap, 12px); color: var(--muted, #53616e); font-size: .9375rem }
+.craft-combo .combo-help { font-size: .8125rem; border-top: 1px solid var(--line, #dfe4e3); margin-top: var(--xs, 4px) }
+.craft-combo :is(input, button):disabled, .craft-combo ul li[aria-disabled] { cursor: not-allowed; color: var(--muted, #53616e); background: var(--bg, #f7f7f4) }
+@media (hover: none) and (pointer: coarse) {
+  .craft-combo .combo-help { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+}
+@media (forced-colors: active) {
+  .craft-combo ul li[data-active] { outline-color: Highlight }
+  .craft-combo ul li[aria-disabled] { color: GrayText }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .craft-combo button svg { transition: rotate 180ms cubic-bezier(.2,.78,.2,1) }
+  .craft-combo button { transition: color 140ms ease, background-color 140ms ease }
+  .craft-combo .suggestions:not([hidden]) { animation: craft-combo-reveal 180ms cubic-bezier(.2,.78,.2,1) }
+  @keyframes craft-combo-reveal { from { opacity: .4; translate: 0 var(--entry-y); scale: .98 } }
+}

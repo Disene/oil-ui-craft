@@ -1352,12 +1352,197 @@ h1{margin:40px;height:300px;background:#1e3a8a;animation:rise .3s ease-out both}
                     self.assertIn(expected, issues)
 
 
+    def test_craft_check_detects_form_regressions_and_respects_scope(self):
+        self.page.write_text('''<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,">
+<style>
+body{background:#edf1f5;font:16px/1.5 system-ui}
+input,select,button{font:inherit;background:white;border:1px solid #567;padding:8px;border-radius:6px}
+input:focus-visible{outline:3px solid blue;outline-offset:2px}
+select{width:142px;background:transparent}
+form{border:1px solid #bbb;border-radius:6px;padding:12px}
+strong{display:block;width:5.2em}
+</style>
+<form><input id="title" aria-invalid="true"><select id="store"><option>分店</option>
+<option>城市文化中心地下一层联合展售点</option></select></form>
+<strong>漫长的旅程城市植物图鉴</strong>
+<script>
+if(location.search.includes('fixed')){
+ document.querySelector('form').style.border='0';
+ document.querySelector('select').style.cssText='background-color:white;width:320px';
+ document.querySelector('input').style.cssText='border-color:blue;outline-offset:0';
+ document.querySelector('strong').style.width='auto';
+}
+</script>''', encoding="utf-8")
+        out = self.folder / 'craft'
+        result = self.shoot(out, '--craft-check', '--size', '640x780', '--states', 'broken,fixed', '--steps', 'key Tab')
+        self.assertIn('待复核', result.stdout)
+        self.assertNotIn('检查通过', result.stdout)
+        broken, fixed = json.loads((out / 'report.json').read_text(encoding='utf-8'))
+        rules = {'craftSelectWidth', 'craftFieldSurface', 'craftOrphan', 'craftFrame', 'craftFocusLayers'}
+        self.assertEqual(broken['focusOutline']['offsetPx'], 2)
+        self.assertEqual(fixed['focusOutline']['offsetPx'], 0)
+        self.assertEqual({h['rule'] for h in broken['lint']} & rules, rules)
+        self.assertFalse({h['rule'] for h in fixed['lint']} & rules)
+        self.assertNotIn('城市文化', json.dumps(broken['lint'], ensure_ascii=False))
+        self.shoot(out, '--size', '640x780', '--steps', 'key Tab')
+        normal, = json.loads((out / 'report.json').read_text(encoding='utf-8'))
+        self.assertFalse({h['rule'] for h in normal['lint']} & rules)
+
+    def test_craft_checks_inline_cues_and_filtered_options_without_exposing_text(self):
+        rows = self.audit_sample("""
+          <style>a {text-decoration:none;color:inherit} .line {text-decoration:underline}
+          .other::after {content:"→"} .different {font-weight:bold}</style>
+          <nav><p>入口 <a href="#one">查找</a></p></nav>
+          <p>请先看<a href="#two">隐藏的样本名称</a>再继续。</p>
+          <p><a href="#three">独立入口</a></p>
+          <p>带<a class="line" href="#four">下划线</a>的链接</p>
+          <p>带<a class="other" href="#five">图标</a>的链接</p>
+          <p>带<a class="different" href="#six">强调</a>的链接</p>
+          <p>几乎<a href="#seven" style="color:#222">同色</a>的链接</p>
+          <p>明显<a href="#eight" style="color:#888">换色</a>的链接</p>
+          <input role="combobox" aria-expanded="true" aria-activedescendant="stale">
+          <input role="combobox" aria-expanded="true" aria-activedescendant="working">
+          <input role="combobox" aria-expanded="false" aria-activedescendant="none">
+          <div hidden id="stale">secret</div><div id="working">active</div>
+          <div class="craft-combo" style="font:16px/24px sans-serif;width:4.3em;word-break:break-all">
+            <div class="combo-value" aria-hidden="true">西区放映厅</div>
+            <div class="combo-value" aria-hidden="true" style="text-wrap:balance">西区放映厅</div>
+          </div>
+        """, "--craft-check", "--size", "640x780")
+        hints = {h["rule"]: h for h in rows[0]["lint"]}
+        for key, count in (("craftInlineLink", 2), ("craftComboTarget", 1), ("craftOrphan", 1)):
+            self.assertEqual(hints[key]["count"], count, hints)
+            self.assertNotIn("隐藏的样本名称", json.dumps(hints[key], ensure_ascii=False))
+
+    def test_craft_select_icon_tracks_available_end_padding_and_native_indicator(self):
+        rows = self.audit_sample("""
+          <style>
+          select {display:block; width:250px; height:40px; appearance:none; padding-inline-end:12px;
+            background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E") right 10px center / 16px no-repeat}
+          .rtl {direction:rtl; background-position:left 6px center}
+          .room {padding-inline-end:32px}
+          .system {appearance:auto}
+          .start {background-position:left 8px center}
+          </style>
+          <select id="bad"><option>Private sample</option></select>
+          <select id="rtl" class="rtl"><option>RTL</option></select>
+          <select class="room"><option>Space</option></select>
+          <select class="start"><option>Flag</option></select>
+          <select class="system"><option>Native</option></select>
+          <select multiple><option>List</option></select>
+        """, "--craft-check", "--size", "640x780")
+        hints = {h["rule"]: h for h in rows[0]["lint"]}
+        self.assertEqual(hints["craftPickerSpace"]["count"], 2, hints)
+        self.assertEqual(hints["craftPickerDouble"]["count"], 1, hints)
+        self.assertNotIn("Private sample", json.dumps(hints['craftPickerSpace']))
+
+    def test_craft_focus_layers_on_current_error_field(self):
+        expected = dict(flush=True, textarea=True, select=True, combo=True, ring=True, wrapper=True,
+                        native=False, same=False, blur=False, inset=False, offset=False,
+                        button=False, valid=False, forced=False, unfocused=False)
+        rows = self.audit_sample("""
+          <style>
+            #wrap {display:inline-flex}
+            #field {border:1px solid red}
+            #field:focus {outline:2px solid blue;outline-offset:0}
+          </style>
+          <button id="move">Focus</button><div id="wrap"></div>
+          <script>
+            const state = new URL(location).searchParams.get('state');
+            const field = document.createElement(({combo:'button',button:'button',textarea:'textarea',
+              select:'select'})[state] || 'input');
+            field.id = 'field';
+            if (state === 'combo') field.setAttribute('role','combobox');
+            if (state !== 'valid') field.setAttribute('aria-invalid','true');
+            document.querySelector('#wrap').append(field);
+            if (state === 'native') field.style.outline = 'revert';
+            if (state === 'same') field.style.outlineColor = 'red';
+            if (state === 'forced') {
+              const original = window.matchMedia.bind(window);
+              window.matchMedia = q => q.includes('forced-colors') ? {matches:true} : original(q);
+            }
+            const shadow = {ring:'0 0 0 2px blue', blur:'0 0 4px 2px blue',
+                            inset:'inset 0 0 0 2px blue', offset:'0 2px 0 2px blue'}[state];
+            if (shadow) {
+              field.style.outline = 'none';
+              field.style.boxShadow = shadow;
+            }
+            if (state === 'wrapper') {
+              field.style.outline = 'none';
+              field.parentElement.style.outline = '2px solid blue';
+            }
+            document.querySelector('#move').onclick = () => {
+              if (state !== 'unfocused') field.focus();
+            };
+          </script>
+        """, "--craft-check", "--size", "640x780", "--states", ",".join(expected), "--steps", "click #move")
+        self.assertEqual(len(rows), len(expected))
+        for (state, flagged), row in zip(expected.items(), rows):
+            with self.subTest(state=state):
+                hints = [h for h in row['lint'] if h['rule'] == 'craftFocusLayers']
+                self.assertEqual(sum(h['count'] for h in hints), int(flagged), row)
+
+    def test_craft_conflict_requires_a_visible_error_on_another_field(self):
+        rows = self.audit_sample("""
+          <style>input{border:1px solid #a31a12}input:focus-visible{outline:2px solid #a31a12}</style>
+          <form><input id="valid"><input id="error" aria-invalid="true"></form>
+          <script>
+            if(location.search.includes('hidden')) document.querySelector('#error').hidden=true;
+            if(location.search.includes('fixed')) document.querySelector('#valid').style.outlineColor='#16315c';
+          </script>
+        """, "--craft-check", "--size", "640x780", "--states", "both,hidden,fixed", "--steps", "key Tab")
+        self.assertEqual([any(h['rule'] == 'craftFocusConflict' for h in row['lint'])
+                          for row in rows], [True, False, False])
+
+    def test_craft_narrow_labels_and_transient_occlusion(self):
+        rows = self.audit_sample("""
+            <style>body{margin:0;font:16px/24px sans-serif}label{display:block;width:3.25em}
+            output{position:fixed;inset:0 auto auto 0;pointer-events:none;background:white}</style>
+            <header>样本标题</header><label>预计到达</label><label>件数</label>
+            <label style="writing-mode:vertical-rl">预计到达</label>
+            <div style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">
+              <label>预计到达</label>
+            </div>
+            <output>已发送到目标</output>
+            <script>if(location.search.includes('room')){
+              document.querySelector('label').style.width='6em';
+              document.querySelector('output').style.top='200px'}</script>
+        """, "--craft-check", "--size", "320x844", "--states", "tight,room")
+        for rule in ('craftLabelBreak','craftStatusOverlap'):
+            self.assertEqual([sum(i['count'] for i in row['lint'] if i['rule']==rule)
+                              for row in rows], [1,0], rule)
+
+    def test_craft_focus_uses_available_space(self):
+        self.page.write_text('''<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,">
+<style>body{padding:24px}div{display:flex;overflow:hidden;gap:1px}
+button{padding:12px;background:navy;color:white;border:0}
+button:focus-visible{outline:2px solid navy;outline-offset:2px}
+</style><div><button>显示</button><button>下一项</button></div>
+<script>
+const state=new URL(location).searchParams.get('state');
+if(state==='room')document.querySelector('div').style.cssText='padding:6px;gap:8px';
+if(state==='inset')document.querySelector('button').style.cssText='outline-offset:-3px;outline-color:white';
+if(state==='flush')document.querySelector('button').style.outlineOffset='0';
+</script>''', encoding='utf-8')
+        out = self.folder / 'focus-space'
+        self.shoot(out, '--craft-check', '--size', '640x780', '--steps', 'key Tab',
+                   '--states', 'close,room,inset,flush')
+        close, room, inset, flush = json.loads((out / 'report.json').read_text(encoding='utf-8'))
+        rules = {'craftFocusOverlap', 'craftFocusClip'}
+        for entry in close, flush:
+            self.assertEqual({item['rule'] for item in entry['lint']} & rules, rules)
+        for entry in room, inset:
+            self.assertFalse({item['rule'] for item in entry['lint']} & (rules | {'focusOutlineGap'}))
+        self.assertEqual(room['focusOutline']['offsetPx'], 2)
+        self.assertEqual(inset['focusOutline']['offsetPx'], -3)
+
     def test_focus_check_reports_only_measurable_loose_keyboard_outlines(self):
         self.page.write_text('''<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,">
 <style>
 body{margin:24px;background:#fff;color:#222}
 button{padding:12px;border:1px solid #555;border-radius:8px;margin-right:16px}
-button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+button:focus-visible{outline:2px solid #2563eb;outline-offset:0}
+#spaced:focus-visible{outline-offset:2px}
 #loose:focus-visible{outline-offset:10px}
 #shadow:focus-visible{outline:none;box-shadow:0 0 0 2px #2563eb}
 #proxy{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
@@ -1366,6 +1551,7 @@ button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 </style></head><body>
 <button id="fitted">Fitted</button><button id="loose">Loose</button><button id="shadow">Shadow</button>
 <input type="file" id="proxy"><label for="proxy">Choose file</label>
+<button id="spaced">Spaced</button>
 </body></html>''', encoding="utf-8")
         baseline = self.folder / "baseline"
         self.shoot(baseline, "--steps", "key Tab; key Tab")
@@ -1378,10 +1564,13 @@ button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
                    "--steps", "loose: key Tab; key Tab",
                    "--steps", "shadow: key Tab; key Tab; key Tab",
                    "--steps", "proxy: key Tab; key Tab; key Tab; key Tab",
+                   "--steps", "spaced: key Tab; key Tab; key Tab; key Tab; key Tab",
                    "--steps", "idle: wait 0")
-        fitted, loose, shadow, proxy, idle = json.loads((output / "report.json").read_text(encoding="utf-8"))
+        fitted, loose, shadow, proxy, spaced, idle = json.loads((output / "report.json").read_text(encoding="utf-8"))
         self.assertEqual(fitted["focusOutline"], {"status": "measured", "target": "button#fitted",
-                                                  "widthPx": 2, "offsetPx": 2})
+                                                  "widthPx": 2, "offsetPx": 0})
+        self.assertEqual(spaced["focusOutline"]["offsetPx"], 2)
+        self.assertNotIn("focusOutlineGap", {item["rule"] for item in spaced["lint"]})
         self.assertEqual(loose["focusOutline"]["target"], "button#loose")
         self.assertEqual(loose["focusOutline"]["offsetPx"], 10)
         self.assertEqual([item["rule"] for item in loose["lint"] if item["rule"] == "focusOutlineGap"],
@@ -3137,6 +3326,7 @@ globalThis.WebSocket = class extends Native {
         self.assertEqual([entry["file"] for entry in report], ["page-first.png", "browser"])
         self.assertIn("focusOutline", report[0])
         self.assertTrue(report[1]["failed"])
+        self.assertIn("--focus-check", result.stderr)
         self.assertTrue((output / "page-first.png").is_file())
 
     def test_browser_disconnect_interrupts_steps_and_cleans_frames(self):

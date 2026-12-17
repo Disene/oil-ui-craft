@@ -1,0 +1,18 @@
+/* Opt in on the visible field only. Connect these colors to the host theme.
+   Do not combine this recipe with a second ring on a parent or pseudo-element. */
+[data-craft-field][aria-invalid="true"] {
+  border-color: var(--craft-field-error, var(--error, #a52919));
+}
+[data-craft-field]:is(:focus-visible, :focus[aria-invalid="true"]) {
+  --craft-active-edge: var(--craft-field-focus, var(--focus, Highlight));
+  border-color: var(--craft-active-edge);
+  outline: 2px solid var(--craft-active-edge);
+  outline-offset: 0;
+  transition: none;
+}
+@media (forced-colors: active) {
+  [data-craft-field]:focus {
+    outline: 2px solid Highlight;
+    outline-offset: 0;
+  }
+}

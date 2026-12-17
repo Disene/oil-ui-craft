@@ -1,1 +1,69 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Oil UI Craft · 交互参考</title><style>:root{font:16px/1.65 system-ui;color:#243630;background:#f1f3ed}body{max-width:860px;margin:48px auto;padding:0 20px}h1{font-size:40px;line-height:1.2}p{color:#5e6e62}nav{display:grid;gap:14px;margin:30px 0}a{display:block;padding:20px;border:1px solid #c5d1c3;border-radius:9px;background:#fff;color:#245a43;text-decoration:none}a:focus-visible{outline:3px solid #2c63c7;outline-offset:0}strong{display:block}small{color:#5e6e62}footer{font-size:13px}</style></head><body><p>OIL UI CRAFT / INDEPENDENT EXTENSIONS</p><h1>把规则变成<br>可以操作的参考。</h1><p>十九种原创组件、三种特效、一个完整游戏状态示例，以及响应式后台工作区。内容均为合成演示，不连接业务系统。</p><nav aria-label="参考示例"><a href="craft-cards/index.html"><strong>01—06 · 卡片与空间展开</strong><small>监控、账单、流程、编辑叙事、任务堆叠、成员权限</small></a><a href="craft-patterns/index.html"><strong>07—19 · 真实操作与恢复</strong><small>预约、计算器、撤销、微抽屉、对比、上传、中文输入法与设置</small></a><a href="craft-effects/index.html"><strong>SVG / Canvas / WebGL</strong><small>流光、点阵、流动渐变；暂停、减少动态效果与降级</small></a><a href="craft-game/index.html"><strong>记忆庭院</strong><small>准备、进行、暂停、胜利、失败与重新开始</small></a><a href="adaptive-workspace.html"><strong>响应式工作区</strong><small>列表、详情、选择、批量入口与焦点返回</small></a></nav><footer>这是 MIT 开源 Fork 的独立增强，不是官方 Oil UI Pro；数量相同不表示与付费原型一一对应。</footer></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>交互图鉴 · Oil UI Craft</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="craft-cards/controls.css">
+  <link rel="stylesheet" href="gallery.css">
+  <script src="gallery.js" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="logotype"><img width="36" height="36" alt="" src="mark.svg">Oil UI <em>Craft</em></div>
+    <span class="edition">craft-ux.13</span>
+  </header>
+  <main>
+    <h1>交互图鉴</h1>
+    <nav aria-label="示例目录">
+      <a href="craft-bookshop/new.html" data-preview>
+        <span class="plate book" aria-hidden="true"><span class="print"><img src="plates/flora.svg" alt=""></span></span>
+        <span class="no" aria-hidden="true">01</span><strong>北桥书店</strong><small>查书、架位与库存</small>
+        <svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+      </a>
+      <a href="craft-bookshop/edit.html">
+        <span class="plate receipt" aria-hidden="true"><span class="print"><img src="plates/arrival.webp" alt=""></span></span>
+        <span class="no" aria-hidden="true">02</span><strong>到货登记</strong><small>填单、纠错与回执</small>
+        <svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+      </a>
+      <a href="adaptive-workspace.html">
+        <span class="plate profile" aria-hidden="true"><span class="print"><img src="plates/profile.webp" alt=""></span></span>
+        <span class="no" aria-hidden="true">03</span><strong>账号工作台</strong><small>筛选与批量操作</small>
+        <svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+      </a>
+      <a href="craft-cards/index.html">
+        <span class="plate poster" aria-hidden="true"><span class="print"><img src="plates/ceramics.webp" alt=""></span></span>
+        <span class="no" aria-hidden="true">04</span><strong>空间卡片</strong><small>从摘要展开详情</small>
+        <svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+      </a>
+      <a href="craft-patterns/index.html">
+        <span class="plate ticket" aria-hidden="true"><span class="print"><img src="plates/appointment.webp" alt=""></span></span>
+        <span class="no" aria-hidden="true">05</span><strong>交互组件</strong><small>预约、撤销与重试</small>
+        <svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+      </a>
+      <a href="craft-states/index.html">
+        <span class="plate focus" aria-hidden="true"><span class="print"><img src="plates/focus.webp" alt=""></span></span>
+        <span class="no" aria-hidden="true">06</span><strong>焦点与选中</strong><small>键盘定位与勾选</small>
+        <svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+      </a>
+      <a href="craft-states/choices.html">
+        <span class="plate menu" aria-hidden="true"><span class="print"><img src="plates/selection.webp" alt=""></span></span>
+        <span class="no" aria-hidden="true">07</span><strong>下拉与链接</strong><small>箭头与下划线</small>
+        <svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+      </a>
+      <a href="craft-effects/index.html">
+        <span class="plate silk" aria-hidden="true"><span class="print"><img src="plates/spectrum.webp" alt=""></span></span>
+        <span class="no" aria-hidden="true">08</span><strong>光谱织场</strong><small>调节星点与光带</small>
+        <svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+      </a>
+      <a href="craft-game/index.html">
+        <span class="plate garden" aria-hidden="true"><span class="print"><img src="plates/garden.webp" alt=""></span></span>
+        <span class="no" aria-hidden="true">09</span><strong>记忆庭院</strong><small>翻牌与植物配对</small>
+        <svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+      </a>
+    </nav>
+  </main>
+  <footer><span>本地示例 · 使用模拟数据</span><span>Oil UI 0.37.0</span></footer>
+</body>
+</html>

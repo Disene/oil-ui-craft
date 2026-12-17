@@ -23,8 +23,8 @@ def inline(folder: str) -> str:
     def js(m):
         scripts.append((path / m[1]).read_text(encoding='utf-8'))
         return ''
-    html = re.sub(r'<link rel="stylesheet" href="([^"/:]+)">', css, html)
-    html = re.sub(r'<script src="([^"/:]+)" defer></script>', js, html)
+    html = re.sub(r'<link rel="stylesheet" href="((?:\.\./(?:craft-cards/)?)?[^"/:]+)">', css, html)
+    html = re.sub(r'<script src="((?:\.\./)?[^"/:]+)" defer></script>', js, html)
     return html.replace('</body>', '\n<script>' + '\n'.join(scripts) + '</script></body>')
 
 
@@ -76,10 +76,24 @@ class ExtendedExamples(unittest.TestCase):
 
     def test_metrics_quota_and_calculator(self):
         p = self.page()
+        jump = p.locator('.jump a').first
+        jump.hover()
+        expect(jump).to_have_css('text-decoration-line', 'underline')
         p.locator('[data-period=month]').click()
+        expect(jump).to_have_css('text-decoration-line', 'none')
+        expect(p.locator('[data-period=month]')).to_have_css('text-decoration-line', 'none')
+        expect(p.locator('[data-period=month] svg')).to_be_visible()
         expect(p.locator('#trendValue')).to_have_text('6,280')
+        line = p.locator('#trendLine').get_attribute('d')
+        self.assertTrue(line and p.locator('#trendArea').get_attribute('d').startswith(line))
+        expect(p.locator('#trendCaption')).to_contain_text('937')
+        expect(p.locator('#quotaHint')).to_be_empty()
+        p.locator('#quotaRange').fill('90')
+        expect(p.locator('#quotaHint')).to_have_text('即将达到容量上限')
         p.locator('#quotaRange').fill('100')
         expect(p.locator('#quotaHint')).to_have_text('容量已满')
+        p.locator('#quotaRange').fill('64')
+        expect(p.locator('#quotaHint')).to_be_empty()
         p.locator('#seats').fill('20'); p.locator('#annual').check()
         expect(p.locator('#price')).to_have_text('¥384.00')
         expect(p.locator('#priceDescription')).to_contain_text('4608.00')
@@ -89,12 +103,37 @@ class ExtendedExamples(unittest.TestCase):
         expect(p.locator('#book')).to_be_disabled()
         p.locator('[data-slot="14:00"]').click(); p.locator('#book').click()
         expect(p.locator('#bookingStatus')).to_contain_text('未创建真实预约')
+        p.locator('[data-slot="16:00"]').press('Space')
+        expect(p.locator('#bookingStatus')).to_contain_text('原时段 14:00')
+        p.locator('#book').press('Enter')
+        expect(p.locator('[data-slot="16:00"]')).to_be_focused()
+        expect(p.locator('#book')).to_be_disabled()
         p.locator('#advance').click(); p.locator('#advance').click()
         expect(p.locator('#advance')).to_be_disabled()
         p.locator('#undo').click(); expect(p.locator('#taskState')).to_contain_text('制作')
         p.locator('#drawerToggle').click(); expect(p.locator('#inlineDrawer')).to_be_visible()
         p.locator('#drawerClose').click(); expect(p.locator('#inlineDrawer')).to_be_hidden()
         expect(p.locator('#drawerToggle')).to_be_focused()
+        p.keyboard.press('Enter')
+        p.keyboard.press('Tab')
+        p.keyboard.press('Escape')
+        expect(p.locator('#drawerToggle')).to_be_focused()
+        expect(p.locator('#inlineDrawer')).to_be_hidden()
+
+    def test_narrow_long_file_name_and_visible_proxy_focus(self):
+        p = self.page(width=320)
+        name = '秋季图录校样与作者长名单' * 4 + '.csv'
+        p.locator('#csvFile').set_input_files({
+            'name': name, 'mimeType': 'text/csv', 'buffer': b'x' * (1024 * 1024 + 1)
+        })
+        expect(p.locator('#csvFile')).to_have_attribute('aria-invalid', 'true')
+        expect(p.locator('#fileStatus')).to_contain_text(name)
+        self.assertLessEqual(p.evaluate('document.documentElement.scrollWidth-innerWidth'), 0)
+        p.locator('#clearFile').press('Enter')
+        expect(p.locator('#csvFile')).to_be_focused()
+        proxy = p.locator('label[for="csvFile"]')
+        expect(proxy).to_have_css('outline-offset', '0px')
+        expect(proxy).to_have_css('outline-style', 'solid')
 
     def test_comparison_carousel_file_validation_and_checklist(self):
         p = self.page()
@@ -110,15 +149,216 @@ class ExtendedExamples(unittest.TestCase):
         p.locator('#confirmReady').click(); expect(p.locator('#readyStatus')).to_contain_text('没有发布内容')
         p.locator('details summary').first.click(); self.assertTrue(p.locator('details').first.evaluate('e=>e.open'))
 
+    def test_standalone_combobox_form_values_and_reset(self):
+        # No gallery stylesheet, script, SVG symbol table or viewport API.
+        p = self.browser.new_page(viewport={'width': 320, 'height': 700}, reduced_motion='reduce')
+        self.pages.append(p)
+        p.on('pageerror', lambda e: self.errors.append(str(e)))
+        p.on('request', lambda r: self.requests.append((r.method, r.url)))
+        p.evaluate("Object.defineProperty(window, 'visualViewport', {value: null})")
+        examples = ROOT / 'examples'
+        p.set_content("""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+            <form>
+              <label for="destination">目的地</label>
+              <select id="destination" name="destination" data-combobox required>
+                <option value="">搜索城市</option>
+                <option value="a" disabled>暂停服务</option>
+                <option value="sz">深圳</option>
+                <option value="sh">上海</option>
+                <option value="w2">市立影像艺术中心西区二层放映厅</option>
+              </select>
+              <label for="ship">配送方式</label>
+              <select id="ship" name="method" data-combobox>
+                <option value="">搜索配送方式</option>
+                <option value="std" selected>标准配送</option>
+                <option value="exp">加急配送</option>
+              </select>
+              <input type="email" aria-label="邮箱" required>
+              <button type="submit">提交</button>
+              <button type="reset">重置</button>
+            </form>
+            <script>
+              document.forms[0].onsubmit = event => {
+                event.preventDefault();
+                window.result = Object.fromEntries(new FormData(event.target));
+              };
+            </script>""")
+        p.add_style_tag(path=examples / 'combobox.css')
+        p.add_script_tag(path=examples / 'combobox.js')
+        destination = p.get_by_role('combobox', name='目的地')
+        shipping = p.get_by_role('combobox', name='配送方式')
+        expect(shipping).to_have_value('标准配送')
+        self.assertTrue(p.evaluate("""() => {
+          const ids = [...document.querySelectorAll('[id]')].map(e => e.id);
+          return ids.length === new Set(ids).size;
+        }"""))
+        p.get_by_role('button', name='提交').click()
+        expect(destination).to_be_focused()
+        expect(destination).to_have_attribute('aria-invalid', 'true')
+        expect(p.get_by_role('alert')).to_have_text('请从列表选择目的地。')
+        expect(p.get_by_role('alert')).to_be_visible()
+        destination.click()
+        destination.press('ArrowDown')
+        destination.press('Enter')
+        expect(destination).to_have_value('深圳')
+        self.assertEqual(p.evaluate("document.forms[0].elements.namedItem('destination').value"), 'sz')
+        self.assertEqual(p.evaluate("document.getElementById('destination').value"), 'sz')
+        p.get_by_role('button', name='提交').click()
+        expect(p.get_by_role('textbox', name='邮箱')).to_be_focused()
+        p.get_by_role('textbox', name='邮箱').fill('reader@example.org')
+        shipping.click()
+        p.get_by_role('option', name='加急配送').click()
+        destination.fill('上海')
+        destination.press('Escape')
+        expect(destination).to_have_value('深圳')
+        shipping.fill('标准')
+        shipping.press('Tab')
+        p.get_by_role('button', name='提交').click()
+        self.assertEqual(p.evaluate('window.result'), {'destination': 'sz', 'method': 'exp'})
+        expect(shipping).to_have_value('加急配送')
+        # Leave only 228 px for text inside the field, including both insets.
+        p.add_style_tag(content='.craft-combo { width: 288px; font-size: 16px }')
+        destination.fill('二层')
+        destination.press('Enter')
+        destination.click()
+        destination.press('ArrowUp')
+        self.assertTrue(destination.evaluate('el => el.scrollWidth > el.clientWidth'))
+        wrap = p.locator('#destinationInput + .combo-value')
+        expect(wrap).to_be_visible()
+        expect(wrap).to_have_text('市立影像艺术中心西区二层放映厅')
+        self.assertTrue(wrap.evaluate('el => el.scrollWidth <= el.clientWidth'))
+        self.assertTrue(wrap.evaluate("""el => {
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          const lines = Array.from(r.getClientRects());
+          return lines.length === 2 && lines[1].width > 16;
+        }"""))
+        p.keyboard.insert_text('上海')
+        expect(wrap).to_be_hidden()
+        expect(destination).to_have_value('上海')
+        destination.press('Escape')
+        expect(wrap).to_be_visible()
+        self.assertEqual(p.evaluate("new FormData(document.forms[0]).get('destination')"), 'w2')
+        shipping.click()
+        p.screenshot(path=ART / 'standalone-320.png')
+        shipping.fill('')
+        shipping.press('Tab')
+        self.assertEqual(p.evaluate("new FormData(document.forms[0]).get('method')"), '')
+        p.get_by_role('button', name='重置').click()
+        expect(destination).to_have_value('')
+        expect(shipping).to_have_value('标准配送')
+        p.locator('[name=destination]').evaluate('e => e.disabled = true')
+        expect(destination).to_be_disabled()
+        expect(p.locator('#destinationToggle')).to_be_disabled()
+        p.get_by_role('textbox', name='邮箱').fill('reader@example.org')
+        p.get_by_role('button', name='提交').click()
+        self.assertEqual(p.evaluate('window.result'), {'method': 'std'})
+
+    def test_combobox_first_up_and_reopen(self):
+        p = self.page(width=390)
+        q = p.locator('#placeInput')
+        expect(p.locator('#placeHelp')).to_be_hidden()
+        expect(p.locator('#placeStatus')).to_be_empty()
+        q.focus()
+        expect(p.locator('#placeHelp')).to_be_visible()
+        expect(q).to_have_attribute('aria-describedby', 'placeHelp')
+        q.press('ArrowUp')
+        expect(q).to_have_attribute('aria-activedescendant', 'place-option-2')
+        expect(q).to_have_value('')
+        q.press('ArrowDown')
+        expect(q).to_have_attribute('aria-activedescendant', 'place-option-0')
+        q.press('Escape')
+        expect(p.locator('#placeHelp')).to_be_hidden()
+        expect(p.locator('#placeStatus')).to_be_empty()
+        self.assertIsNone(q.get_attribute('aria-describedby'))
+        q.press('ArrowUp')
+        q.press('Enter')
+        expect(q).to_have_value('展示长廊')
+        expect(q).to_have_attribute('aria-expanded', 'false')
+        q.fill('不存在的场地')
+        expect(p.locator('#placeHelp')).to_be_hidden()
+        expect(p.locator('#placeStatus')).to_contain_text('没有匹配')
+        q.fill('')
+        q.press('ArrowDown')
+        expect(q).to_have_attribute('aria-activedescendant', 'place-option-0')
+        q.press('Tab')
+        expect(p.locator('#placeList')).to_be_hidden()
+        expect(p.locator('#digest')).to_be_focused()
+
+    def test_combobox_committed_choice_is_independent_of_active_option_and_hover(self):
+        p = self.page(width=320)
+        q, toggle = p.locator('#placeInput'), p.locator('#placeToggle')
+        options = p.get_by_role('option')
+        selected = p.get_by_role('option', selected=True)
+        toggle.click()
+        expect(q).to_be_focused()
+        expect(toggle).to_have_attribute('aria-expanded', 'true')
+        expect(toggle.locator('svg')).to_have_css('rotate', '180deg')
+        options.nth(1).click()
+        expect(q).to_have_value('制作工坊')
+        expect(toggle).to_have_attribute('aria-expanded', 'false')
+        expect(toggle.locator('svg')).to_have_css('rotate', 'none')
+        q.click()
+        expect(options).to_have_count(3)
+        expect(selected).to_have_text('制作工坊')
+        q.press('ArrowDown')
+        options.first.hover()
+        expect(q).to_have_attribute('aria-activedescendant', 'place-option-2')
+        expect(q).to_have_value('制作工坊')
+        expect(selected).to_have_text('制作工坊')
+        expect(selected.locator('svg')).to_be_visible()
+        expect(options.last).to_have_css('outline-style', 'solid')
+        expect(options.first).to_have_css('outline-style', 'none')
+        toggle.click()
+        expect(q).to_be_focused()
+        expect(q).to_have_attribute('aria-expanded', 'false')
+        self.assertIsNone(q.get_attribute('aria-activedescendant'))
+        q.click()
+        p.keyboard.insert_text('没有这个场地')
+        expect(q).to_have_value('没有这个场地')
+        expect(options).to_have_count(0)
+        expect(p.locator('#placeEmpty')).to_be_visible()
+        q.press('Escape')
+        expect(q).to_have_value('制作工坊')
+        expect(p.locator('#placeEmpty')).to_be_hidden()
+        q.fill('阅')
+        p.locator('#notification').click()
+        expect(p.locator('#notification')).to_be_checked()
+        expect(q).to_have_value('制作工坊')
+        expect(q).to_have_attribute('aria-expanded', 'false')
+        q.fill('')
+        expect(options).to_have_count(3)
+        expect(selected).to_have_count(0)
+
+    def test_combobox_near_bottom_and_filter_in_place(self):
+        p = self.page(width=390, reduced='no-preference')
+        q, popup = p.locator('#placeInput'), p.locator('.suggestions')
+        q.evaluate('e => scrollBy(0, e.getBoundingClientRect().bottom - innerHeight + 40)')
+        q.click()
+        expect(popup).to_be_in_viewport(ratio=1)
+        box = popup.bounding_box()
+        self.assertLess(box['y'] + box['height'], q.bounding_box()['y'])
+        q.fill('长廊')
+        expect(p.get_by_role('option')).to_have_count(1)
+        q.press('Enter')
+        expect(q).to_have_value('展示长廊')
+        expect(popup).to_be_hidden()
+        q.click()
+        p.keyboard.insert_text('阅读')
+        expect(q).to_have_value('阅读')
+
     def test_combobox_keyboard_composition_and_save_failure(self):
         p = self.page()
-        q = p.locator('#place'); q.fill('阅读'); q.press('ArrowDown')
+        expect(p.locator('#preferenceStatus')).to_be_empty()
+        q = p.locator('#placeInput'); q.fill('阅读'); q.press('ArrowDown')
         q.evaluate("e=>{e.dispatchEvent(new CompositionEvent('compositionstart')); e.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true}));}")
         expect(q).to_have_attribute('aria-expanded','true')
         q.evaluate("e=>e.dispatchEvent(new CompositionEvent('compositionend'))")
         q.press('ArrowDown'); q.press('Enter')
         expect(p.locator('#placeStatus')).to_have_text('已选择：阅读空间')
         p.locator('#notification').check(); p.locator('#failSave').check(); p.locator('#savePreferences').click()
+        expect(p.locator('#savePreferences')).to_have_attribute('aria-busy', 'true')
+        expect(p.locator('#resetPreferences')).to_be_disabled()
         expect(p.locator('#preferenceStatus')).to_contain_text('失败')
         expect(p.locator('#notification')).to_be_checked(); expect(p.locator('#savePreferences')).to_be_enabled()
         p.locator('#savePreferences').click(); expect(p.locator('#preferenceStatus')).to_contain_text('已保存在此演示会话')
@@ -152,6 +392,28 @@ class ExtendedExamples(unittest.TestCase):
                 self.assertLessEqual(p.evaluate('Math.max(document.body.scrollWidth,document.documentElement.scrollWidth)-innerWidth'),3,(folder,zoom))
             p.evaluate('document.body.style.zoom="100%"')
             p.screenshot(path=str(ART/f'{folder}-320.png'),full_page=True)
+
+    def test_game_keyboard_survives_flip_match_and_mismatch(self):
+        p = self.page('craft-game', width=390)
+        p.evaluate('Math.random = () => 0.999')  # Keep pairs adjacent on start.
+        p.locator('#start').press('Enter')
+        tiles = p.locator('.tile')
+        p.keyboard.press('Enter')
+        expect(tiles.nth(0)).to_be_focused()
+        p.keyboard.press('Space')
+        expect(p.locator('#moves')).to_have_text('0 / 18')
+        p.keyboard.press('ArrowRight')
+        p.keyboard.press('Space')
+        expect(tiles.nth(2)).to_be_focused()
+        expect(p.locator('#pairs')).to_have_text('1 / 6')
+        p.keyboard.press('Enter')
+        p.keyboard.press('ArrowDown')
+        p.keyboard.press('Enter')
+        expect(tiles.nth(6)).to_be_focused()
+        expect(tiles.nth(6)).to_be_disabled()
+        expect(tiles.nth(6)).to_be_enabled()
+        p.keyboard.press('ArrowRight')
+        expect(tiles.nth(7)).to_be_focused()
 
     def test_game_start_pause_help_win_restart(self):
         p = self.page('craft-game',width=390)

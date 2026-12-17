@@ -11,6 +11,7 @@ import { basename, dirname, extname, isAbsolute, join, parse, relative, resolve,
 import { fileURLToPath } from "node:url";
 
 import { createChrome } from "./chrome.mjs";
+import { craftHints } from "./craft-check.mjs";
 
 const HELP = `常用命令（六个核心参数）
   node scripts/shoot.mjs page.html --size desktop,mobile --review-pack --out shots
@@ -27,6 +28,7 @@ const HELP = `常用命令（六个核心参数）
 
 进阶与兼容参数
   --focus-check         配合 --steps "key Tab" 截视口，记录焦点描边；超过 4 CSS px 的外间距提示复核
+  --craft-check         随标准截图检查选择框宽度、同组底色、重复外框、中文孤字和当前焦点
 多状态与截图范围（多个本地 HTML 可用逗号分隔，默认生成带名称的 sheet.png）
   --root <目录>         本地页面的静态服务根目录，默认按页面和 cwd 推断；共享资源用项目根
   --states <a,b,...>    依次用 ?state=<名字> 打开并各截一张；页面本来就读这个参数时才用，交互后的画面用 --steps
@@ -279,7 +281,7 @@ if (!args.length || args.includes("--help") || args.includes("-h")) { console.lo
 const opt = { out: "shots", size: "390x844", param: "state", zoom: "1", hold: "1200", wait: "400" };
 const options = [...HELP.matchAll(/^  (--\S+)/gm)].map((m) => m[1]);
 options.push("--label", "--columns", "--frames");
-const booleanOptions = new Set(["audit", "full", "thumb", "mask", "sheet", "record", "motion", "entry", "evidence", "dry-run", "force", "no-sheet", "review-pack", "focus-check"]);
+const booleanOptions = new Set(["audit", "full", "thumb", "mask", "sheet", "record", "motion", "entry", "evidence", "dry-run", "force", "no-sheet", "review-pack", "focus-check", "craft-check"]);
 const flags = new Set(), stepsInputs = [], positional = [], suppliedOptions = new Set(), stitchInputs = [];
 let lastFlag = null;
 for (let i = 0; i < args.length; i++) {
@@ -413,6 +415,10 @@ if (stitching) {
 if (opt.frames !== undefined && (!/^\d+$/.test(opt.frames) || !Number.isSafeInteger(+opt.frames) || +opt.frames < 2 || +opt.frames > 120)) fail(`--frames 需要 2–120 的整数，收到 ${opt.frames}；例如 page.html --record --frames 8`);
 const captureMotion = flags.has("record") || opt.frames !== undefined;
 const focusCheck = flags.has("focus-check");
+const craftCheck = flags.has("craft-check");
+if (craftCheck && (captureMotion || flags.has("thumb") || flags.has("evidence") || flags.has("motion"))) {
+  fail("--craft-check 用于标准截图，不与 --thumb、--record、--frames、--motion 或 --evidence 同用");
+}
 if (focusCheck && (!stepsInputs.length || captureMotion || opt.selector ||
     ["thumb", "full", "motion", "evidence", "entry"].some((key) => flags.has(key)))) {
   fail('用 --focus-check 配合 --steps 取普通视口截图，例如 page.html --focus-check --steps "key Tab"');
@@ -903,9 +909,9 @@ async function check() {
 
 // ---------- 可读性与渲染提示：对比度、过小字号、过紧行高、停在透明 ----------
 // 在页面里运行，不能引用外层变量。
-function lintPage(mobileTouch, inspectFocus) {
+function lintPage(mobileTouch, inspectFocus, inspectCraft) {
   const LABELS = {
-    focusOutlineGap: "焦点外描边间距超过 4 CSS px（检查轮廓是否仍贴合当前控件）",
+    focusOutlineGap: "焦点描边外间距超过 4 CSS px，核对焦点归属和项目约定",
     hoverOnly: "触屏无法悬停，请提供可见的点击入口",
     tabularNums: "对齐数字列和动态读数，建议设置 font-variant-numeric: tabular-nums",
     nonNativeClickable: "点击控件无法用 Tab 聚焦，建议改用原生按钮或补齐 tabindex 和键盘操作",
@@ -1692,7 +1698,7 @@ function lintPage(mobileTouch, inspectFocus) {
   }
 
   let focusOutline;
-  if (inspectFocus) {
+  if (inspectFocus || (inspectCraft && document.activeElement?.matches(":focus-visible"))) {
     const target = document.activeElement;
     if (!target || !target.matches(":focus-visible") || !shown(target)) {
       focusOutline = { status: "no_focus_visible_target" };
@@ -1711,12 +1717,14 @@ function lintPage(mobileTouch, inspectFocus) {
       }
     }
   }
-  return { hints: [...found.values()], focusOutline };
+  const hints = [...found.values()];
+  if (inspectCraft) hints.push(...inspectCraft({ all, css, shown, opacity, textControl, rgba, ratio, ctx, focusOutline }));
+  return { hints, focusOutline };
 }
 
 async function lint(w) {
   try {
-    return await evaluate(`(${lintPage.toString()})(${w <= 500}, ${focusCheck})`);
+    return await evaluate(`(${lintPage.toString()})(${w <= 500}, ${focusCheck}, ${craftCheck ? craftHints.toString() : "null"})`);
   } catch (error) {
     return { hints: [{ rule: "lintError", label: "可读性检查没跑完", count: 1, examples: [error.message.slice(0, 160)] }],
       ...(focusCheck ? { focusOutline: { status: "unavailable" } } : {}) };
@@ -2778,6 +2786,8 @@ function retryItem(file, metadata, extra = "", targetCandidate = activeTarget) {
     (isSheet ? ` --states ${quoteArg(states.join(","))} --param ${quoteArg(opt.param)} --sheet` : "") + variant +
     (opt.selector ? ` --selector ${quoteArg(opt.selector)}` : "") + (flags.has("thumb") ? " --thumb" : "") +
     (opt.query ? ` --query ${quoteArg(opt.query)}` : "") + (steps ? ` --steps ${quoteArg(steps)}` : "") +
+    (focusCheck && steps ? " --focus-check" : "") +
+    (craftCheck ? " --craft-check" : "") +
     (file.startsWith("motion-probe") ? " --motion" : extra) + ((flags.has("full") || metadata.full) && file.endsWith(".png") ? " --full" : "");
 }
 async function item(file, metadata, work, extra = "") {
@@ -3281,7 +3291,13 @@ console.log(`输出目录：${out}`);
 for (const notice of notices) console.log(`- ${notice}`);
 for (const l of lines) console.log(`- ${l}`);
 const total = report.reduce((n, r) => n + r.issues.length, 0);
-if (report.length) console.log(total ? `发现 ${total} 个问题，详见 report.json` : `检查通过：没有控制台错误、横向溢出或加载失败的图片${flags.has("motion") ? "，三段动效都检测到了" : ""}`);
+const needsReview = (craftCheck || focusCheck) && report.some(r => r.failed || r.skipped || r.audit?.error || r.audit?.partial ||
+  r.audit?.keyboard?.issues?.length || r.lint?.length || r.warnings?.length ||
+  (r.focusOutline && r.focusOutline.status !== "measured"));
+if (report.length) console.log(total ? `发现 ${total} 个问题，详见 report.json` :
+  needsReview ? "存在待复核提示或未完成的检查，详见 report.json" :
+  craftCheck ? "当前画面未发现自动检查提示，请对照预期操作结果查看截图" :
+  `检查通过：没有控制台错误、横向溢出或加载失败的图片${flags.has("motion") ? "，三段动效都检测到了" : ""}`);
 const hinted = [...new Set(report.flatMap((r) => (r.lint || []).map((i) => i.label)))];
 if (hinted.length) console.log(`可读性与渲染提示 ${hinted.length} 类：${hinted.join("、")}。详见 report.json 的 lint`);
 const reviewerManual = resolve(dirname(process.argv[1]), "../references/reviewer-manual.md");
