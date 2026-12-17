@@ -77,7 +77,10 @@ button[aria-pressed="true"] {
 button[aria-pressed="true"]:enabled:hover { color: #fff; background: var(--accent) }
 .metric { align-items: baseline; font-size: .9375rem }
 .metric strong { font-size: clamp(2.125rem, 15cqi, 4rem); font-weight: 580; line-height: 1.15; letter-spacing: -.045em }
-p[role="status"] { min-height: 1.6em }
+/* Live regions stay in the accessibility tree without creating an empty flex row. */
+p[role="status"]:empty, p.announce-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
 .pattern .error, .quota[data-limit] #quotaHint { color: var(--error); font-weight: 600 }
 
 /* 07 & 08 — metrics have text equivalents for every graphic state. */
@@ -112,7 +115,7 @@ p[role="status"] { min-height: 1.6em }
 .ticket fieldset .actions { gap: var(--sm) }
 .ticket [data-slot] { font-variant-numeric: tabular-nums; padding-inline: var(--gap) }
 .ticket .primary, .calculator #priceDescription { margin-top: auto }
-.ticket #bookingStatus, .preferences #preferenceStatus { min-height: 3.2em }
+.ticket #bookingStatus { min-height: 1.6em }
 .calculator .metric { margin-block: var(--gap) }
 .calculator .metric strong { font-size: clamp(1.625rem, 13cqi, 3.25rem) }
 .calculator .slider { margin-top: auto }
@@ -183,7 +186,6 @@ details p { padding-block: var(--sm) var(--gap) }
 /* 17–19 — checklist, keyboard search and recoverable changes. */
 progress { width: 100%; min-width: 0; height: 6px; accent-color: var(--accent) }
 .check:has([data-ready]:checked) { color: var(--muted); text-decoration: line-through }
-.checklist button { margin-top: auto }
 .combo { position: relative }
 #place {
   min-height: var(--control-height);
@@ -234,7 +236,9 @@ progress { width: 100%; min-width: 0; height: 6px; accent-color: var(--accent) }
 @media (prefers-reduced-motion: no-preference) {
   .switch input::before { transition: translate 160ms ease }
 }
-.preferences .actions { margin-top: auto }
+@media (hover: none) and (pointer: coarse) {
+  #placeHelp { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+}
 .preferences label:has(:disabled) { cursor: wait; color: var(--muted) }
 .switch input:disabled { cursor: wait; opacity: .55 }
 #savePreferences[aria-busy="true"] { cursor: progress; background: var(--muted); min-width: 6rem }

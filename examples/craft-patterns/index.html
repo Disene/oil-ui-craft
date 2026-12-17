@@ -18,10 +18,7 @@
   </header>
   <main>
     <div class="intro">
-      <div>
-        <h1>交互组件</h1>
-        <p>试试改期、撤销和保存失败后的重试。所有操作只在当前页面生效。</p>
-      </div>
+      <h1>交互组件</h1>
       <span class="index">07 — 19 / PATTERNS</span>
     </div>
     <nav class="jump" aria-label="跳到一组示例">
@@ -67,7 +64,7 @@
           <div id="quotaRing" class="ring" aria-hidden="true"><strong id="quotaCenter">64%</strong></div>
           <div>
             <output id="quotaText" for="quotaRange">64 / 100 GB</output>
-            <p id="quotaHint">空间充足</p>
+            <p id="quotaHint" role="status"></p>
           </div>
         </div>
         <div class="slider">
@@ -94,7 +91,7 @@
           </div>
         </fieldset>
         <button id="book" class="primary" disabled>确认时段</button>
-        <p id="bookingStatus" role="status">请选择时段。本页不会创建真实预约。</p>
+        <p id="bookingStatus" role="status">仅演示，不会创建真实预约。</p>
       </article>
 
       <article class="pattern calculator" data-pattern="calculator">
@@ -197,7 +194,7 @@
           <label class="file-button" for="csvFile">选择 CSV 文件</label>
           <button id="clearFile" disabled>清除选择</button>
         </div>
-        <p id="fileStatus" role="status">尚未选择文件</p>
+        <p id="fileStatus" role="status"></p>
       </article>
 
       <article class="pattern accordion" data-pattern="accordion">
@@ -222,7 +219,7 @@
           <label class="check"><input type="checkbox" data-ready>封面与内页尺寸正确</label>
         </div>
         <button id="confirmReady" class="primary" disabled>完成核对</button>
-        <p id="readyStatus" role="status">还有 3 项待核对 · 不会发布任何内容</p>
+        <p id="readyStatus" role="status"></p>
       </article>
 
       <article class="pattern finder" data-pattern="combobox">
@@ -231,12 +228,12 @@
         <div class="fields">
           <label for="place">空间名称</label>
           <div class="combo">
-            <input id="place" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="placeList" aria-describedby="placeHelp" autocomplete="off" placeholder="输入空间名称">
+            <input id="place" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="placeList" autocomplete="off">
           </div>
           <ul id="placeList" role="listbox" aria-label="空间候选" hidden></ul>
         </div>
-        <p id="placeStatus" role="status">可选阅读空间、制作工坊或展示长廊。</p>
-        <p id="placeHelp">用 ↑ ↓ 浏览，Enter 选定，Esc 收起。</p>
+        <p id="placeStatus" role="status"></p>
+        <p id="placeHelp" hidden>↑ ↓ 浏览，Enter 选定，Esc 收起。</p>
       </article>
 
       <article class="pattern preferences" data-pattern="settings">
@@ -251,7 +248,7 @@
           <button id="savePreferences" class="primary" disabled>保存更改</button>
           <button id="resetPreferences" disabled>还原</button>
         </div>
-        <p id="preferenceStatus" role="status">未修改 · 仅限本演示会话</p>
+        <p id="preferenceStatus" role="status"></p>
       </article>
     </section>
     <footer>

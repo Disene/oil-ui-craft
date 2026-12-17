@@ -47,7 +47,7 @@
     $('quotaCenter').textContent = v + '%';
     $('quotaText').textContent = v + ' / 100 GB';
     $('remaining').textContent = '剩余 ' + (100 - v) + ' GB';
-    $('quotaHint').textContent = v === 100 ? '容量已满' : v >= 90 ? '即将达到容量上限' : '空间充足';
+    $('quotaHint').textContent = v === 100 ? '容量已满' : v >= 90 ? '即将达到容量上限' : '';
   });
 
   // 09. A tentative change does not silently replace the previously confirmed time.
@@ -61,7 +61,7 @@
       $('book').textContent = slot === confirmed ? '已确认' : confirmed ? '确认改期' : '确认时段';
       $('bookingStatus').textContent = slot === confirmed
         ? '已确认演示时段 ' + slot + '，未创建真实预约。'
-        : (confirmed ? '原时段 ' + confirmed + '，拟改为 ' : '已选择 ') + slot + '，等待确认。';
+        : confirmed ? '原时段 ' + confirmed + '，拟改为 ' + slot + '。' : '仅演示，不会创建真实预约。';
     }
     slots.forEach(b => b.addEventListener('click', () => { slot = b.dataset.slot; update(); }));
     $('book').addEventListener('click', () => {
@@ -157,7 +157,7 @@
       $('clearFile').disabled = !f;
       file.setAttribute('aria-invalid', String(invalid));
       $('fileStatus').classList.toggle('error', invalid);
-      $('fileStatus').textContent = !f ? '尚未选择文件'
+      $('fileStatus').textContent = !f ? ''
         : invalid ? f.name + ' 不符合要求，请改选不超过 1 MB 的 CSV 文件。'
         : '已选择 ' + f.name + ' · ' + f.size + ' 字节，未上传。';
     });
@@ -181,7 +181,7 @@
       $('readiness').value = n;
       $('checkProgress').textContent = n + ' / 3';
       $('confirmReady').disabled = n !== 3;
-      $('readyStatus').textContent = n === 3 ? '全部勾选，等待确认。' : '还有 ' + (3 - n) + ' 项待核对';
+      $('readyStatus').textContent = '';
     }));
     $('confirmReady').addEventListener('click', () => {
       $('readyStatus').textContent = '演示核对已完成，没有发布内容。';
@@ -195,11 +195,16 @@
     const places = ['阅读空间', '制作工坊', '展示长廊'];
     const field = $('place');
     const list = $('placeList');
+    const help = $('placeHelp');
+    const status = $('placeStatus');
     let matches = [];
     let active = -1;
     let composing = false;
     function closeList() {
       list.hidden = true;
+      help.hidden = true;
+      field.removeAttribute('aria-describedby');
+      if (matches.length) status.textContent = '';
       field.setAttribute('aria-expanded', 'false');
       field.removeAttribute('aria-activedescendant');
       active = -1;
@@ -212,8 +217,8 @@
     }
     function choose(i) {
       field.value = matches[i];
-      $('placeStatus').textContent = '已选择：' + matches[i];
       closeList();
+      status.textContent = '已选择：' + matches[i];
     }
     function findPlaces() {
       const query = field.value.trim();
@@ -232,7 +237,11 @@
       });
       list.hidden = matches.length === 0;
       field.setAttribute('aria-expanded', String(matches.length > 0));
-      $('placeStatus').textContent = matches.length ? '找到 ' + matches.length + ' 个候选。' : '没有匹配空间。清空输入可查看全部。';
+      help.hidden = list.hidden;
+      if (!list.hidden) field.setAttribute('aria-describedby', 'placeHelp');
+      // Announce counts and confirmed values without repeating the visible list or field.
+      status.classList.toggle('announce-only', !list.hidden);
+      status.textContent = matches.length ? '找到 ' + matches.length + ' 个候选。' : '没有匹配空间。清空输入可查看全部。';
     }
     field.addEventListener('input', () => { if (!composing) findPlaces(); });
     field.addEventListener('focus', findPlaces);
@@ -271,7 +280,7 @@
       save.disabled = reset.disabled = !dirty;
       save.textContent = '保存更改';
       status.classList.remove('error');
-      status.textContent = dirty ? '有未保存的更改' : '未修改 · 仅限本演示会话';
+      status.textContent = dirty ? '有未保存的更改' : '';
     }
     inputs.forEach(input => input.addEventListener('change', preferences));
     save.addEventListener('click', () => {
@@ -281,12 +290,14 @@
       save.setAttribute('aria-busy', 'true');
       save.textContent = '保存中…';
       status.textContent = '正在保存到当前页面…';
+      status.classList.add('announce-only');
       status.classList.remove('error');
       [...inputs, fail, reset].forEach(input => input.disabled = true);
       setTimeout(() => {
         [...inputs, fail, reset].forEach(input => input.disabled = false);
         save.removeAttribute('aria-disabled');
         save.removeAttribute('aria-busy');
+        status.classList.remove('announce-only');
         if (shouldFail) {
           fail.checked = false;
           status.classList.add('error');

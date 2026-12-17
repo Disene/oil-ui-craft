@@ -9,9 +9,7 @@ main {
   grid-template-rows:auto auto; column-gap:clamp(24px,6vw,96px);
   align-content:center; padding-block:clamp(32px,5.6vh,90px);
 }
-.heading { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--sm) var(--lg); margin-bottom:var(--xl) }
-h1 { font-size:clamp(46px,5.1vw,78px); line-height:1.15; letter-spacing:-.018em }
-.heading p { font-size:.9375rem; color:var(--muted) }
+h1 { font-size:clamp(46px,5.1vw,78px); line-height:1.15; letter-spacing:-.018em; margin-bottom:var(--xl) }
 canvas { grid-area:1/2/3/3; width:100%; align-self:center; display:block; pointer-events:none }
 nav { border-bottom:1px solid var(--line) }
 nav a {
@@ -44,9 +42,7 @@ footer { border-top:1px solid var(--ink); padding-block:var(--lg) }
   .logotype { font-size:20px; gap:var(--sm) }
   .logotype svg { width:30px; height:30px }
   main { grid-template-columns:minmax(0,1fr) minmax(104px,34%); gap:var(--lg) var(--sm); padding-block:var(--lg) }
-  h1 { font-size:clamp(32px,10.8vw,68px) }
-  .heading { flex-direction:column; margin:0; align-self:center }
-  .heading p { font-size:.875rem }
+  h1 { font-size:clamp(32px,10.8vw,68px); margin:0; align-self:center }
   canvas { grid-area:1/2; max-width:204px; justify-self:end }
   nav { grid-column:1/-1 }
   nav a { min-height:60px }
