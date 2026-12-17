@@ -1448,6 +1448,21 @@ if(location.search.includes('fixed')){
         self.assertEqual([any(h['rule'] == 'craftFocusConflict' for h in row['lint'])
                           for row in rows], [True, False, False])
 
+    def test_craft_narrow_labels_and_transient_occlusion(self):
+        rows = self.audit_sample("""
+            <style>body{margin:0;font:16px/24px sans-serif}label{display:block;width:3.25em}
+            output{position:fixed;inset:0 auto auto 0;pointer-events:none;background:white}</style>
+            <header>样本标题</header><label>预计到达</label><label>件数</label>
+            <label style="writing-mode:vertical-rl">预计到达</label>
+            <output>已发送到目标</output>
+            <script>if(location.search.includes('room')){
+              document.querySelector('label').style.width='6em';
+              document.querySelector('output').style.top='200px'}</script>
+        """, "--craft-check", "--size", "320x844", "--states", "tight,room")
+        for rule in ('craftLabelBreak','craftStatusOverlap'):
+            self.assertEqual([sum(i['count'] for i in row['lint'] if i['rule']==rule)
+                              for row in rows], [1,0], rule)
+
     def test_craft_focus_uses_available_space(self):
         self.page.write_text('''<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,">
 <style>body{padding:24px}div{display:flex;overflow:hidden;gap:1px}

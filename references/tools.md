@@ -84,6 +84,8 @@ node scripts/shoot.mjs examples/craft-bookshop/edit.html --root examples --size 
 | `craftFieldSurface` | 同表单、字段组或对话框内的输入和选择底色不同。只比较可解析的纯色及其透明祖先，复杂图层和有意的状态差异需目测。 |
 | `craftFrame` | 表单分组和输入框都有四边描边、相同正圆角。试着拿掉外框比较层级。 |
 | `craftOrphan` | 简单中文标题、表头、加粗文本或 Craft 组合框可见选值的最后一字另起一行。检查列宽、断行及内容，不自动缩小字体。 |
+| `craftLabelBreak` | 两至四字的中文短标签或表头最后一个字单独换行。检查窄列和相邻按钮，刻意的竖排另判。 |
+| `craftStatusOverlap` | 固定的状态或告警与页头、主标题、主区聚焦按钮的文字矩形相交。需要在反馈仍显示时截图，实际堆叠与透明效果看原图。 |
 | `focusOutlineGap` | 有可见焦点时测量描边。专门验证某一步是否真的落到焦点时再加 `--focus-check`。 |
 | `craftFocusLayers` | 错误字段出现分离的异色边框和焦点轮廓。与另一处未聚焦错误对照，检查会不会误读成两个控件。若需双层保证对比，可以保留。 |
 | `craftFocusConflict` | 正常字段聚焦时，边框和轮廓与同一表单内另一可见字段的错误边色相同。检查移动焦点时错误是否仍然清楚。只检查有明显色相的实色，不按颜色名称判定。 |

@@ -213,6 +213,48 @@ export function craftHints({ all, css, shown, opacity, textControl, rgba, ratio,
     }
   }
 
+  // Mobile table labels may repeat the column name visually only.
+  for (const el of document.querySelectorAll('label,th,td small,th small,dt,legend')) {
+    if (el.childNodes.length !== 1 || el.firstChild.nodeType !== Node.TEXT_NODE ||
+        !shown(el) || css(el).writingMode !== "horizontal-tb") continue;
+    const raw = el.firstChild.data, value = raw.trim();
+    if (!/^[\u3400-\u9fff]{2,4}$/u.test(value)) continue;
+    const r = document.createRange(), end = raw.trimEnd().length;
+    r.setStart(el.firstChild, end - 2);
+    r.setEnd(el.firstChild, end);
+    const lines = [...r.getClientRects()].filter(box => box.width > 0);
+    if (lines.length === 2 && lines[1].top >= lines[0].bottom - 1) {
+      hint("craftLabelBreak", "短标签末字单独换行，请检查窄列或操作占位", el, "末两字跨行");
+    }
+  }
+  // A non-interactive toast can still cover text even with pointer-events:none.
+  for (const toast of document.querySelectorAll('[role=status],output,[role=alert]')) {
+    if (!toast.textContent.trim() || !shown(toast) || opacity(toast) < .5 ||
+        css(toast).position !== "fixed") continue;
+    const t = toast.getBoundingClientRect();
+    if (t.width < 12 || t.height < 12) continue;
+    const targets = document.querySelectorAll('header,h1,[role=banner],main button:focus-visible');
+    for (const target of targets) {
+      if (toast.contains(target) || !shown(target)) continue;
+      const walk = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      let overlaps = false;
+      for (let node; (node = walk.nextNode());) {
+        if (!node.data.trim() || toast.contains(node) || !shown(node.parentElement)) continue;
+        range.selectNodeContents(node);
+        if ([...range.getClientRects()].some(b =>
+          Math.min(t.right,b.right) - Math.max(t.left,b.left) > 3 &&
+          Math.min(t.bottom,b.bottom) - Math.max(t.top,b.top) > 3)) {
+          overlaps = true;
+          break;
+        }
+      }
+      if (overlaps) {
+        hint("craftStatusOverlap", "固定反馈与文字区域相交，请看实际遮挡和层级", toast, identify(target));
+        break;
+      }
+    }
+  }
   // The wrapped label is visible but hidden from AT to avoid reading it twice.
   const mirrors = document.querySelectorAll('.craft-combo .combo-value[aria-hidden="true"]');
   for (const el of [...all, ...mirrors]) {

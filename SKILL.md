@@ -3,7 +3,7 @@ name: oil-ui
 description: "UI/UX design skill for coding agents. Design, refine and review sites, apps and components, including brand direction, typography, links, pickers, interaction states and motion. Defers to oil-ui-pro when installed. 用于新建或改进网站、App、后台与组件。需要判断品牌表现、页面层级、链接与下划线、选择器、焦点或动效时使用。支持多方向对比、设计规范冲突检查、设计稿、可运行界面与实机评审。只负责设计判断，不用于纯业务逻辑、接口构建、无界面变化的代码整理，或改法已完全明确的日常修改（如改文案、调数量、删指定元素、复用现有样式，哪怕带有“优化”字样）。已安装 oil-ui-pro 时交给 oil-ui-pro。"
 metadata:
   version: "0.37.0"
-  fork_release: "craft-ux.11"
+  fork_release: "craft-ux.12"
   compatibility: "Host-neutral UI/UX design workflow (Claude Code, Cursor, Codex, Windsurf, Cline, Antigravity, OpenCode). Optional style-comparison generator requires Python 3.10+ standard library and a modern browser; optional local screenshot, media, and image helper scripts require Node.js 22+ (with local Chrome/Chromium/Edge for screenshots and optional ffmpeg for video). 核心为宿主中立的文本流程，不依赖其他 Skill 或指定模型；可选风格对比页生成器需 Python 3.10+ 标准库与现代浏览器，本机截图、素材筛选与生图辅助脚本需 Node.js 22+（截图需本机 Chrome/Chromium/Edge，录屏可选配 ffmpeg）。实际视觉验收需要看图能力；交互验收需要可操作环境；独立评审需要隔离上下文且能看图的执行者。"
 ---
 
@@ -50,7 +50,7 @@ Interface & UI design workflow for AI coding agents — establishes a clear visu
 | 优化已有界面 | 留下原始画面和完成任务的路径。记住项目的入口、组件、数据与返回约定，复现阻碍用户的那一步 | 用同一内容、宽度、状态对照。核对操作结果、键盘顺序和返回位置。问题来自共用样式时，抽查另一处调用 |
 | 反馈很笼统，例如“不够高级” | 看缩图找主次，看原图找字形、密度和对齐，再亲自操作。按[症状](references/craft-polish.md)选择最可能的原因 | 先试一个能验证原因的变动。若只是颜色、圆角或动效变了，原来的对比、阅读或操作问题还在，回到结构与内容 |
 
-**先决定画面为什么长这样。** 新建与整体视觉改版，先从[构图与辨识度](references/craft-direction.md#动手前取舍构图)选一种主次关系。先想用户如何看、如何操作，再决定形状和颜色。把预想的首屏去色、遮掉标志和大图，若只剩一套可以换行业的容器，改动内容的比例、顺序或操作位置。保留确实加速工作的常规布局。局部修复不额外探索。
+**为这个产品找自己的视觉语言。** 新建或整体改版、有创作空间时，按[构图取舍](references/craft-direction.md#动手前取舍构图)做一次反向构思。先认出凭行业名最容易画出的那一版。保留用户熟悉的操作，暂时拿掉这版的默认外壳、配色和装饰，从内容或动作重新找构图。两种做法都好用时，优先落地后一种，至少改变一个空间关系和一种细节表达，换色本身不算。无需展示草案。已有视觉语言、指定还原与局部改动按项目要求做。
 
 **先核对依据。** 主图标注、联动对比、历史入口或跟随数据变化的动画，先核实所需素材、字段和能力。缺少依据时给一个用现有内容就能实现的版本。提议新增能力要说明条件，别把设想写成已有事实。
 
@@ -58,7 +58,7 @@ Interface & UI design workflow for AI coding agents — establishes a clear visu
 
 **实现时。** 图鉴仅供拆取，颜色、控件和布局不跨项目套用。正文链接在静止时可辨，导航位置、键盘焦点、临时浏览和已确认值[同时出现时要能分辨](references/craft-interaction.md#状态同时出现时怎样画)。同组字段沿用同一表面和几何。按[点击结果](references/craft-interaction.md#链接与下划线)决定下划线和箭头，按[周围填色和可用空间](references/craft-interaction.md#焦点轮廓与控件边界)决定焦点外距。[动效](references/craft-direction.md#让动作跟得上用户)说明对象或结果如何变化，快速反向不排队，减动保留结果。
 
-**列表和表单。** 首屏用真实或有代表性的记录量决定密度。筛选到一条、多条和无结果时，沿同一名称检查列表、详情和已选回显。先保留能区分对象的末尾词组，长值换行时避免只剩一个字。报错写清字段和改法，避免多处都用“请选择一项”。
+**列表和表单。** 首屏用真实或有代表性的记录量决定密度。筛选到一条、多条和无结果时，沿同一名称检查列表、详情和已选回显。先保留能区分对象的末尾词组，长值换行时避免只剩一个字。窄屏用实际字宽给短标签和单位留足空间，重点看两个字上下叠和四个字拆成三加一。报错写清字段和改法。回执出现时，核对它没有覆盖标题、记录或下一步操作。
 
 **复核时。** 主视口和相关窄屏各走一次受影响的路径，长中文且未约定最小宽度时加看 320 CSS px。按实际控件试一次改变主意，例如选择后改搜再取消并[核对表单值](references/engineering-acceptance.md#可见文字与表单值)，或同时报错后只改一项，区分正确字段的焦点和另一项错误。发现聚焦跳动或悬停挤压相邻项时，用[几何对照](references/engineering-acceptance.md#焦点和悬停有没有挤动控件)复现。使用[截图工具](references/tools.md#craft-细节检查)时加 `--craft-check`，看图并核对结果再决定是否修正。
 
