@@ -70,7 +70,14 @@
   $('place').addEventListener('keydown', e => {
     if (composing || e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Escape') { e.preventDefault(); closeList(); return; }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if ($('placeList').hidden) findPlaces(); if (matches.length) setActive((active + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if ($('placeList').hidden) findPlaces();
+      if (!matches.length) return;
+      const down = e.key === 'ArrowDown';
+      if (active < 0) setActive(down ? 0 : matches.length - 1);
+      else setActive((active + (down ? 1 : -1) + matches.length) % matches.length);
+    }
     if (e.key === 'Enter' && !$('placeList').hidden && active >= 0) { e.preventDefault(); choose(active); }
   });
   let saved = { digest: true, notification: false };

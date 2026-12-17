@@ -110,6 +110,21 @@ class ExtendedExamples(unittest.TestCase):
         p.locator('#confirmReady').click(); expect(p.locator('#readyStatus')).to_contain_text('没有发布内容')
         p.locator('details summary').first.click(); self.assertTrue(p.locator('details').first.evaluate('e=>e.open'))
 
+    def test_combobox_first_up_and_reopen(self):
+        p = self.page(width=390)
+        q = p.locator('#place')
+        q.focus()
+        q.press('ArrowUp')
+        expect(q).to_have_attribute('aria-activedescendant', 'place-option-2')
+        expect(q).to_have_value('')
+        q.press('ArrowDown')
+        expect(q).to_have_attribute('aria-activedescendant', 'place-option-0')
+        q.press('Escape')
+        q.press('ArrowUp')
+        q.press('Enter')
+        expect(q).to_have_value('展示长廊')
+        expect(q).to_have_attribute('aria-expanded', 'false')
+
     def test_combobox_keyboard_composition_and_save_failure(self):
         p = self.page()
         q = p.locator('#place'); q.fill('阅读'); q.press('ArrowDown')
@@ -152,6 +167,28 @@ class ExtendedExamples(unittest.TestCase):
                 self.assertLessEqual(p.evaluate('Math.max(document.body.scrollWidth,document.documentElement.scrollWidth)-innerWidth'),3,(folder,zoom))
             p.evaluate('document.body.style.zoom="100%"')
             p.screenshot(path=str(ART/f'{folder}-320.png'),full_page=True)
+
+    def test_game_keyboard_survives_flip_match_and_mismatch(self):
+        p = self.page('craft-game', width=390)
+        p.evaluate('Math.random = () => 0.999')  # Keep pairs adjacent on start.
+        p.locator('#start').press('Enter')
+        tiles = p.locator('.tile')
+        p.keyboard.press('Enter')
+        expect(tiles.nth(0)).to_be_focused()
+        p.keyboard.press('Space')
+        expect(p.locator('#moves')).to_have_text('0 / 18')
+        p.keyboard.press('ArrowRight')
+        p.keyboard.press('Space')
+        expect(tiles.nth(2)).to_be_focused()
+        expect(p.locator('#pairs')).to_have_text('1 / 6')
+        p.keyboard.press('Enter')
+        p.keyboard.press('ArrowDown')
+        p.keyboard.press('Enter')
+        expect(tiles.nth(6)).to_be_focused()
+        expect(tiles.nth(6)).to_be_disabled()
+        expect(tiles.nth(6)).to_be_enabled()
+        p.keyboard.press('ArrowRight')
+        expect(tiles.nth(7)).to_be_focused()
 
     def test_game_start_pause_help_win_restart(self):
         p = self.page('craft-game',width=390)

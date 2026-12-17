@@ -2778,6 +2778,7 @@ function retryItem(file, metadata, extra = "", targetCandidate = activeTarget) {
     (isSheet ? ` --states ${quoteArg(states.join(","))} --param ${quoteArg(opt.param)} --sheet` : "") + variant +
     (opt.selector ? ` --selector ${quoteArg(opt.selector)}` : "") + (flags.has("thumb") ? " --thumb" : "") +
     (opt.query ? ` --query ${quoteArg(opt.query)}` : "") + (steps ? ` --steps ${quoteArg(steps)}` : "") +
+    (focusCheck && steps ? " --focus-check" : "") +
     (file.startsWith("motion-probe") ? " --motion" : extra) + ((flags.has("full") || metadata.full) && file.endsWith(".png") ? " --full" : "");
 }
 async function item(file, metadata, work, extra = "") {

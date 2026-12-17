@@ -3137,6 +3137,7 @@ globalThis.WebSocket = class extends Native {
         self.assertEqual([entry["file"] for entry in report], ["page-first.png", "browser"])
         self.assertIn("focusOutline", report[0])
         self.assertTrue(report[1]["failed"])
+        self.assertIn("--focus-check", result.stderr)
         self.assertTrue((output / "page-first.png").is_file())
 
     def test_browser_disconnect_interrupts_steps_and_cleans_frames(self):

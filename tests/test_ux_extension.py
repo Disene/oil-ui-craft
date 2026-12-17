@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -12,6 +13,48 @@ import ux_journey
 
 
 class VerdictTests(unittest.TestCase):
+    def test_shoot_execution_failures_override_other_findings(self):
+        for fields in ({"failed": True}, {"skipped": True}, {"audit": {"error": "interrupted"}},
+                       {"focusOutline": {"status": "unavailable"}}, {"lint": [{"rule": "lintError"}]}):
+            with self.subTest(fields=fields):
+                result = ux_gate.summarize([{"file": "first.png"}, {"file": "second.png",
+                                            "issues": ["problem"], **fields}], None)
+                self.assertEqual((result["execution_status"], result["status"]), ("fail", "fail"))
+
+    def test_audit_and_outline_findings_are_not_silently_dropped(self):
+        for fields in ({"audit": {"keyboard": {"issues": [{"rule": "focusTrap"}]}}},
+                       {"audit": {"partial": True, "keyboard": {"issues": []}}},
+                       {"focusOutline": {"status": "visual_review_needed"}},
+                       {"focusOutline": {"status": "no_focus_visible_target"}}):
+            with self.subTest(fields=fields):
+                result = ux_gate.summarize([{"file": "page.png", **fields}], None)
+                self.assertEqual(result["status"], "attention")
+        clean = {"file": "page.png", "audit": {"keyboard": {"issues": []}, "partial": False},
+                 "focusOutline": {"status": "measured"}}
+        self.assertEqual(ux_gate.summarize([clean], None)["status"], "no_automated_findings")
+
+    def test_pass_header_cannot_mask_failed_or_invalid_steps(self):
+        for steps in ("invalid", [{}], [None], [{"status": "pass"}, {"status": "fail"}]):
+            with self.subTest(steps=steps):
+                journey = {"status": "pass", "execution_status": "pass", "steps": steps}
+                self.assertEqual(ux_gate.summarize(None, journey)["status"], "fail")
+
+    def test_url_userinfo_removed_without_losing_host_or_port(self):
+        self.assertEqual(ux_journey.clean_url("https://demo:p%40ss@[::1]:8080/test?x=1#fragment"),
+                         "https://[::1]:8080/test?x=1")
+
+    def test_browser_cleanup_error_invalidates_completed_journey(self):
+        browser = MagicMock()
+        browser.new_page.return_value.url = "https://demo:fake@example.test/"
+        browser.close.side_effect = RuntimeError("cleanup failed")
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules, {"playwright.sync_api": MagicMock()}), \
+                patch.object(ux_journey, "launch", return_value=(browser, "mock")), \
+                patch.object(ux_journey, "perform", return_value=None):
+            result = ux_journey.run({"steps": [{"action": "screenshot"}]}, Path(tmp))
+            self.assertEqual(result["steps"][0]["status"], "pass")
+            self.assertEqual((result["execution_status"], result["status"]), ("fail", "fail"))
+            self.assertNotIn("demo:fake", (Path(tmp) / "result.json").read_text(encoding="utf-8"))
+
     def test_no_issues_does_not_claim_ux_pass(self):
         result = ux_gate.summarize([{"file": "desktop.png", "issues": [], "lint": []}], None)
         self.assertEqual(result["status"], "no_automated_findings")

@@ -14,7 +14,24 @@
     $('coverTitle').textContent=state==='paused'?'庭院已暂停':'准备进入庭院';$('coverText').textContent=state==='paused'?'点击“继续”回到刚才的位置。':'选择挑战步数，然后开始。';
     $('pause').disabled=!['playing','paused'].includes(state);$('pause').textContent=state==='paused'?'继续':'暂停';$('restart').disabled=state==='ready';$('difficulty').disabled=state==='playing'||state==='paused';$('start').disabled=state==='playing'||state==='paused';
     $('start').hidden=state!=='ready';$('restart').hidden=state==='ready';$('restart').classList.toggle('primary',state==='won'||state==='lost');
-    [...$('board').children].forEach((b,i)=>{const face=matched.has(i)||flips.includes(i),value=plants[deck[i]];b.dataset.matched=String(matched.has(i));b.setAttribute('aria-pressed',String(face));b.setAttribute('aria-label','第 '+(i+1)+' 张：'+(face?value[1]:'未翻开'));b.disabled=state!=='playing'||matched.has(i)||flips.includes(i)||flips.length===2;b.querySelector('.symbol').textContent=face?value[0]:'·';b.querySelector('small').textContent=face?value[1]:String(i+1).padStart(2,'0');});
+    const tiles = [...$('board').children];
+    const current = tiles.indexOf(document.activeElement);
+    tiles.forEach((b, i) => {
+      const flipped = flips.includes(i), face = matched.has(i) || flipped, value = plants[deck[i]];
+      b.dataset.matched = String(matched.has(i));
+      b.setAttribute('aria-pressed', String(face));
+      b.setAttribute('aria-label', '第 ' + (i + 1) + ' 张：' + (face ? value[1] : '未翻开'));
+      // Keep a flipped tile focusable for arrow keys. flip() rejects repeat/third flips.
+      b.disabled = state !== 'playing' || matched.has(i) || (flips.length === 2 && !flipped);
+      if (flipped && !b.disabled) b.setAttribute('aria-disabled', 'true');
+      else b.removeAttribute('aria-disabled');
+      b.querySelector('.symbol').textContent = face ? value[0] : '·';
+      b.querySelector('small').textContent = face ? value[1] : String(i + 1).padStart(2, '0');
+    });
+    if (state === 'playing' && matched.has(current)) {
+      const next = tiles.find((tile, i) => i > current && !tile.disabled) || tiles.find(tile => !tile.disabled);
+      next?.focus();
+    }
   }
   function build(){const fragment=document.createDocumentFragment();deck.forEach((value,i)=>{const b=document.createElement('button');b.type='button';b.className='tile';b.dataset.index=i;b.dataset.pair=value;b.innerHTML='<span class="symbol" aria-hidden="true">·</span><small aria-hidden="true"></small>';b.addEventListener('click',()=>flip(i));fragment.append(b);});$('board').replaceChildren(fragment);}
   function start(){clearTimer();deck=shuffled();matched=new Set();flips=[];moves=0;limit=Number($('difficulty').value);remaining=600;state='playing';build();$('outcome').textContent='游戏进行中：找出六组相同植物。';render();$('board').querySelector('button').focus({preventScroll:true});}

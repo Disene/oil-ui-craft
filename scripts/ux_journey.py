@@ -20,12 +20,12 @@ ACTIONS = {
 
 
 def clean_url(url: str) -> str:
-    """Avoid leaking common credentials in query strings and fragments."""
+    """Strip userinfo, fragments and common credentials in query strings."""
     try:
         p = urlsplit(url)
         query = [(k, "REDACTED" if re.search(r"token|secret|key|password|session|auth|code", k, re.I) else v)
                  for k, v in parse_qsl(p.query, keep_blank_values=True)]
-        return urlunsplit((p.scheme, p.netloc, p.path, urlencode(query), ""))
+        return urlunsplit((p.scheme, p.netloc.rsplit("@", 1)[-1], p.path, urlencode(query), ""))
     except ValueError:
         return "[invalid URL]"
 
@@ -173,6 +173,7 @@ def run(spec: dict, output: Path, browser_path: str | None = None) -> dict:
             finally:
                 browser.close()
     except Exception as exc:
+        result["execution_status"] = result["status"] = "fail"
         result["error"] = f"{type(exc).__name__}: browser or specification failure"
     (output / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return result
