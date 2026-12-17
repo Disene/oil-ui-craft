@@ -195,6 +195,7 @@ class ExtendedExamples(unittest.TestCase):
         p.get_by_role('button', name='提交').click()
         expect(destination).to_be_focused()
         expect(destination).to_have_attribute('aria-invalid', 'true')
+        expect(p.get_by_role('alert')).to_have_text('请从列表选择目的地。')
         expect(p.get_by_role('alert')).to_be_visible()
         destination.click()
         destination.press('ArrowDown')
@@ -226,6 +227,12 @@ class ExtendedExamples(unittest.TestCase):
         expect(wrap).to_be_visible()
         expect(wrap).to_have_text('市立影像艺术中心西区二层放映厅')
         self.assertTrue(wrap.evaluate('el => el.scrollWidth <= el.clientWidth'))
+        self.assertTrue(wrap.evaluate("""el => {
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          const lines = Array.from(r.getClientRects());
+          return lines.length === 2 && lines[1].width > 16;
+        }"""))
         p.keyboard.insert_text('上海')
         expect(wrap).to_be_hidden()
         expect(destination).to_have_value('上海')

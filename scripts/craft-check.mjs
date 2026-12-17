@@ -213,8 +213,10 @@ export function craftHints({ all, css, shown, opacity, textControl, rgba, ratio,
     }
   }
 
-  for (const el of all) {
-    if (!el.matches("h1,h2,h3,h4,[role=heading],strong,th") || el.childNodes.length !== 1 ||
+  // The wrapped label is visible but hidden from AT to avoid reading it twice.
+  const mirrors = document.querySelectorAll('.craft-combo .combo-value[aria-hidden="true"]');
+  for (const el of [...all, ...mirrors]) {
+    if (!el.matches("h1,h2,h3,h4,[role=heading],strong,th,.craft-combo .combo-value") || el.childNodes.length !== 1 ||
         el.firstChild.nodeType !== Node.TEXT_NODE || !shown(el)) continue;
     const node = el.firstChild;
     const text = node.data.trimEnd();
@@ -224,7 +226,7 @@ export function craftHints({ all, css, shown, opacity, textControl, rgba, ratio,
     r.setEnd(node, text.length);
     const rects = [...r.getClientRects()].filter(x => x.width > 0);
     if (rects.length === 2 && rects[1].top >= rects[0].bottom - 1) {
-      hint("craftOrphan", "中文标题末行疑似孤字，请检查相邻状态列和可用宽度", el, "末两字跨行");
+      hint("craftOrphan", "中文标题或选值末行疑似孤字，请检查可用宽度和断行", el, "末两字跨行");
     }
   }
   return [...results.values()];

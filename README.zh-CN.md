@@ -4,7 +4,7 @@
 
 基于 [oil-oil/oil-ui](https://github.com/oil-oil/oil-ui) 的 MIT 开源 Fork。保留上游设计探索、风格比较、截图/录屏和评审流程；按任务补充可运行的交互原型与工程核验。**不是官方 Oil UI Pro，不包含其私有源码，也不宣称审美质量或功能逐项等价。**
 
-本目录基于 Oil UI `0.37.0`，独立增强版本为 `craft-ux.9`。常规安装读取合并后的 main。
+本目录基于 Oil UI `0.37.0`，独立增强版本为 `craft-ux.10`。常规安装读取合并后的 main。
 
 **在自己的项目中使用。** 从 [Skill 入口](SKILL.md) 按任务选择方法。新建页面时用真实内容确定[构图与动效](references/craft-direction.md)，改版时先复现一次失败操作。涉及[链接和下拉](references/craft-interaction.md#链接与下划线)，优先沿用项目控件。缺少实现时可单独使用[原生与可搜索选择器](references/craft-components.md#项目里复用选择器)。验收时先改选再取消，核对[可见文字与表单值](references/engineering-acceptance.md#可见文字与表单值)。
 

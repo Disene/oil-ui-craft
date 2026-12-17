@@ -1404,9 +1404,13 @@ if(location.search.includes('fixed')){
           <input role="combobox" aria-expanded="true" aria-activedescendant="working">
           <input role="combobox" aria-expanded="false" aria-activedescendant="none">
           <div hidden id="stale">secret</div><div id="working">active</div>
+          <div class="craft-combo" style="font:16px/24px sans-serif;width:4.3em;word-break:break-all">
+            <div class="combo-value" aria-hidden="true">西区放映厅</div>
+            <div class="combo-value" aria-hidden="true" style="text-wrap:balance">西区放映厅</div>
+          </div>
         """, "--craft-check", "--size", "640x780")
         hints = {h["rule"]: h for h in rows[0]["lint"]}
-        for key, count in (("craftInlineLink", 2), ("craftComboTarget", 1)):
+        for key, count in (("craftInlineLink", 2), ("craftComboTarget", 1), ("craftOrphan", 1)):
             self.assertEqual(hints[key]["count"], count, hints)
             self.assertNotIn("隐藏的样本名称", json.dumps(hints[key], ensure_ascii=False))
 

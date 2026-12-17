@@ -23,6 +23,13 @@
       found: n => n + (n === 1 ? ' option.' : ' options.')
     };
     const label = source.getAttribute('aria-label') || source.labels[0]?.textContent.trim() || placeholder.label;
+    // Use a short explicit field name only. A wrapping label may contain every option.
+    const directLabel = source.labels[0];
+    const title = source.getAttribute('aria-label') ||
+      (directLabel && !directLabel.contains(source) && directLabel.textContent.trim());
+    const fieldName = title && title.replace(/[：:*\s]+$/u, '');
+    if (source.dataset.requiredMessage?.trim()) text.required = source.dataset.requiredMessage.trim();
+    else if (zh && fieldName && /^[\p{L}\p{N} ]{1,16}$/u.test(fieldName)) text.required = '请从列表选择' + fieldName + '。';
     const root = document.createElement('div');
     root.className = 'craft-combo';
     root.innerHTML = `

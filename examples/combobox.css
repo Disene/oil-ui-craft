@@ -34,6 +34,7 @@
   border-radius: var(--control-radius, 6px);
 }
 .craft-combo .combo-value:empty { display: none }
+.craft-combo .combo-value, .craft-combo [role="option"] { text-wrap: balance }
 .craft-combo input[aria-expanded="true"] + .combo-value:not([data-browse]) { visibility: hidden }
 .craft-combo input:disabled + .combo-value { color: var(--muted, #53616e); background: var(--bg, #f7f7f4) }
 .craft-combo .combo-value, .craft-combo input { font: inherit }
