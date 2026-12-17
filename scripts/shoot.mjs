@@ -1718,7 +1718,7 @@ function lintPage(mobileTouch, inspectFocus, inspectCraft) {
     }
   }
   const hints = [...found.values()];
-  if (inspectCraft) hints.push(...inspectCraft({ all, css, shown, opacity, textControl, rgba, ctx, focusOutline }));
+  if (inspectCraft) hints.push(...inspectCraft({ all, css, shown, opacity, textControl, rgba, ratio, ctx, focusOutline }));
   return { hints, focusOutline };
 }
 

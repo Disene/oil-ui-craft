@@ -30,15 +30,46 @@
 | [15 File](../examples/craft-patterns/index.html#files) | 检查名录文件 | 选错后可直接改选或清除。只校验名称和大小，不读取正文、不上传 |
 | 16 Disclosure | 阅读文件说明 | 用原生 `details` 与 `summary` 展开常见问题 |
 | [17 Checklist](../examples/craft-patterns/index.html#settings) | 送印前核对 | 勾满后确认，再取消一项，检查进度和确认条件 |
-| 18 Combobox | 搜索空间 | ↑ ↓ 预览，Enter 确认，Esc 收起。中文组字时不接管候选键 |
+| [18 Combobox](../examples/craft-patterns/index.html#finder) | 搜索空间 | 选中、重开、浏览另一项，Esc 取消。按 Enter 确认时核对真实表单值 |
 | 19 Preferences | 设置来信提醒 | 改一项并勾选模拟失败，保存后可直接重试或恢复上次值 |
+
+## 项目里复用选择器
+
+先看项目的 Select、Combobox 与表单管理方式。成熟组件已支持时用它的插槽、主题和事件，按[同一操作路径](craft-interaction.md#搜索选择与确认)检查。原生 HTML 项目可取以下独立实现，不需要图鉴的字体、页面、数据或构建工具。把用到的文件复制进**目标项目**并改成本地相对路径。单文件交付就内联所需部分，禁止运行时依赖本机 Skill 目录。
+
+**已知选项。** 只取 [select.css](../examples/select.css)，在项目字段样式之后加载。项目定义高度、字色、开始侧内距、边框和焦点。示例负责末端留白、单一图标与支持时的桌面弹层。通过 `--select-inset`、`--select-surface`、`--select-accent` 接到项目变量。三个 `data-indicator` 值为 `chevron`、`pair`、`caret`，根据[产品图标语言](craft-interaction.md#选择器与箭头)选一种。同类字段保持一致。长值需留出箭头空间，参考[到货表单](../examples/craft-bookshop/edit.html)的 `selectedcontent` 与按需完整值。
+
+```html
+<link rel="stylesheet" href="./select.css">
+<label for="period">统计周期</label>
+<select class="craft-select" data-indicator="chevron" name="period" id="period">
+  <option value="month">按月</option>
+  <option value="year">按年</option>
+</select>
+```
+
+**静态单选，可输入筛选。** 只取 [combobox.css](../examples/combobox.css) 和 [combobox.js](../examples/combobox.js)。使用唯一 ID、独立可见标签、空值首项与唯一的选项值。无脚本时仍能原生选择。按项目映射 `--paper`、`--control-edge`、`--control-height`、`--control-radius`、`--accent`、`--focus`、`--wash`，与同组普通字段对照。提示跟随最近的 `lang`，内置中文和英文。
+
+```html
+<link rel="stylesheet" href="./combobox.css">
+<script defer src="./combobox.js"></script>
+<label for="region">服务区域</label>
+<select data-combobox name="region" id="region" required>
+  <option value="">按名称筛选</option>
+  <option value="e">东区</option>
+  <option value="w">西区</option>
+</select>
+```
+
+- 选定后由原 `select` 保留 ID、名称、业务值和变更事件。可编辑输入只接收标签和草稿，不重复提交。使用标签定位可见字段。外部改值时向原字段派发 `change`。校验、取消、清空、禁用、重置后同时查可见文字和 `FormData`。显式清空立即取消选择，未确认的非空草稿在 Esc 或失焦时放弃。
+- 仅增强加载时存在的普通单选。动态远程数据、多选、分组、复杂校验、弹窗嵌套或受控框架组件需沿用项目能力。按需移植交互约定，避免第二套组件同时维护值。浏览器的 [base-select 增强](https://developer.chrome.com/blog/a-customizable-select) 与自定义搜索列表各自有适用条件，未经实测不承诺不同设备的弹出层完全一致。
 
 ## 复制需要的部分
 
 两页共享 [controls.css](../examples/craft-cards/controls.css) 的字体、间距、按钮、状态和焦点。离线复制整页时保留两个目录的相对位置，或把这份 CSS 放到页面旁并更新引用。用 `scripts/shoot.mjs` 从仓库根目录截图时可以指定 `--root examples`。
 
 - **卡片**。从 [HTML](../examples/craft-cards/index.html) 取目标 `article` 和共用 `dialog`，从 [cards.css](../examples/craft-cards/cards.css) 取对应布局。在 [cards.js](../examples/craft-cards/cards.js) 中保留与按钮 `data-card` 同名的数据和弹窗逻辑。弹窗根据来源矩形做位移与缩放，开启减少动态效果时直接显示。
-- **单个交互**。从 [HTML](../examples/craft-patterns/index.html) 按 `data-pattern` 找目标，从 [patterns.css](../examples/craft-patterns/patterns.css) 取控件和对应分组样式。[patterns.js](../examples/craft-patterns/patterns.js) 依编号分段，保留使用到的查询函数和该段逻辑即可。例如复制空间搜索时，一并保留 `place`、`placeList`、`placeHelp` 和 `placeStatus`。同页重复使用时要为每个实例分配唯一 ID，查询也限定到各自的容器。
+- **单个交互**。从 [HTML](../examples/craft-patterns/index.html) 按 `data-pattern` 找目标，从 [patterns.css](../examples/craft-patterns/patterns.css) 取控件和对应分组样式。[patterns.js](../examples/craft-patterns/patterns.js) 依编号分段，保留使用到的查询函数和该段逻辑即可。第 18 项直接复用上节的独立文件。
 - **接入产品**。优先复用宿主的组件、设计变量和数据约定。示例的预约、确认和保存仅改变本页状态。第 19 项用本地计时器展示等待和重试，接入真实服务时按实际响应处理结果，不能用计时结束判断成功。
 
 ## 验证范围

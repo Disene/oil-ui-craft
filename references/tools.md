@@ -72,17 +72,21 @@ node <skill>/scripts/shoot.mjs index.html --size desktop,desktop:full,mobile --r
 标准截图加 `--craft-check`，默认截图用法不变。以下命令从仓库根目录运行，换成实际页面时按其选择器和允许执行的动作调整。
 
 ```sh
-node scripts/shoot.mjs examples/craft-bookshop/edit.html --size 1280x800,390x844,320x844 --craft-check --steps "select #store 城市文化中心地下一层联合展售点; fill #qty 0; click button" --out shots
+node scripts/shoot.mjs examples/craft-bookshop/edit.html --root examples --size 1280x800,390x844,320x844 --craft-check --steps "select #store 城市文化中心地下一层联合展售点; fill #qty 0; click button[type=submit]" --out shots
 ```
 
 | `lint` 提示 | 到原图核对 |
 | --- | --- |
-| `craftSelectWidth` | 估算单选框当前值与最长选项宽度。原生箭头按 16px 估算。浏览器差异、隐藏镜像文字或外部完整读数要结合实图判断。 |
+| `craftInlineLink` | 简单正文链接与邻文字形相同，无下划线等常见线索，且同色或实色之间的对比度低于 3∶1。此处只比较两种文字颜色。还需看各自对背景的对比度、触屏与键盘反馈。导航和独立入口另看。 |
+| `craftPickerSpace`、`craftPickerDouble` | 原生单选框有可量取的末端小图标时，检查图标加内缩是否超出预留宽度，或是否同时启用原生箭头。适用于单层定尺寸背景图和部分绝对定位的 picker 图标。系统菜单、外层伪元素和复合控件看实图。 |
+| `craftComboTarget` | 已展开的组合框仍指向不存在或隐藏的活动候选。输入筛选词后试方向键、Enter 与取消。 |
+| `craftSelectWidth` | 估算单选框当前值与最长选项宽度。系统箭头按 16px 估算，`base-select` 绝对定位在内边距里的图标不重复扣宽。浏览器差异与完整值另行展示需结合实图判断。 |
 | `craftFieldSurface` | 同表单、字段组或对话框内的输入和选择底色不同。只比较可解析的纯色及其透明祖先，复杂图层和有意的状态差异需目测。 |
 | `craftFrame` | 表单分组和输入框都有四边描边、相同正圆角。试着拿掉外框比较层级。 |
 | `craftOrphan` | 简单中文标题、表头或加粗文本的最后一字另起一行。检查列宽、断行及内容，不自动缩小字体。 |
 | `focusOutlineGap` | 有可见焦点时测量描边。专门验证某一步是否真的落到焦点时再加 `--focus-check`。 |
 | `craftFocusLayers` | 错误字段出现分离的异色边框和焦点轮廓。与另一处未聚焦错误对照，检查会不会误读成两个控件。若需双层保证对比，可以保留。 |
+| `craftFocusConflict` | 正常字段聚焦时，边框和轮廓与同一表单内另一可见字段的错误边色相同。检查移动焦点时错误是否仍然清楚。只检查有明显色相的实色，不按颜色名称判定。 |
 | `craftFocusClip`、`craftFocusOverlap` | 将轮廓宽度与偏移相加，比较外扩范围、滚动或裁切容器和相邻可聚焦元素。估算基于单个矩形，不涵盖多行、变换、圆角细节、层叠顺序与阴影。无提示时仍需看颜色、形状和选中态。 |
 
 检测本身不改表单值，不打开选项，不代替键盘路径。可加 `--audit` 走查 Tab。结果是待复核线索，检查通过不涵盖业务、可访问性或视觉品质。不要对缩略图、录屏或动效序列使用此选项。

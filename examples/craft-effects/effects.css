@@ -56,7 +56,8 @@ button:active { background: #16262f }
 #motionToggle:enabled:hover { background: #adfff5 }
 #motionToggle:enabled:active { background: #6ac5bd }
 #motionToggle:disabled, button:disabled { transition: none; cursor: not-allowed; color: var(--mist); background: #203039 }
-a:hover { text-decoration: underline; text-underline-offset: 4px }
+header a { gap: 8px }
+header a:hover { color: var(--aqua) }
 a:active { color: var(--aqua) }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 0 }
 

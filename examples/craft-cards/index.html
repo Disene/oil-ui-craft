@@ -10,7 +10,7 @@
 </head>
 <body id="start">
   <header class="mast">
-    <a class="brand" href="../index.html"><span aria-hidden="true">←</span> Craft</a>
+    <a class="brand" href="../index.html"><svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg> Craft</a>
     <nav aria-label="组件目录">
       <a href="../craft-cards/index.html" aria-current="page">空间卡片</a>
       <a href="../craft-patterns/index.html">交互组件</a>
@@ -41,7 +41,7 @@
           </svg>
           <figcaption class="row"><span>周一</span><span>周四</span><span>周日</span></figcaption>
         </figure>
-        <button type="button" class="open" data-card="signal">查看运行记录 <span aria-hidden="true">↗</span></button>
+        <button type="button" class="open" aria-haspopup="dialog" aria-controls="cardDialog" data-card="signal">查看运行记录</button>
       </article>
 
       <article class="design-card ledger" aria-labelledby="ledger-title">
@@ -53,7 +53,7 @@
           <div class="row"><dt>已核对</dt><dd>¥6,080.00</dd></div>
           <div class="row"><dt>待补资料</dt><dd>¥2,560.00</dd></div>
         </dl>
-        <button type="button" class="open" data-card="ledger">核对稿费明细 <span aria-hidden="true">↗</span></button>
+        <button type="button" class="open" aria-haspopup="dialog" aria-controls="cardDialog" data-card="ledger">核对稿费明细</button>
       </article>
 
       <article class="design-card route" aria-labelledby="route-title">
@@ -65,7 +65,7 @@
           <li aria-current="step"><span>3</span><b>原型验证</b><small>进行中</small></li>
           <li><span>4</span><b>交付上线</b><small>待开始</small></li>
         </ol>
-        <button type="button" class="open" data-card="route">查看各阶段安排 <span aria-hidden="true">↗</span></button>
+        <button type="button" class="open" aria-haspopup="dialog" aria-controls="cardDialog" data-card="route">查看各阶段安排</button>
       </article>
 
       <article class="design-card atelier" aria-labelledby="atelier-title">
@@ -98,7 +98,7 @@
           <ellipse cx="259" cy="249" rx="63" ry="9" fill="#a68362" stroke="#fff2d6" stroke-width="3"/>
           <path fill="#fff" opacity=".21" filter="url(#grain)" d="M-64 -360H420V360H-64Z"/>
         </svg>
-        <button type="button" class="open" data-card="atelier">走进展览 <span aria-hidden="true">↗</span></button>
+        <button type="button" class="open" aria-haspopup="dialog" aria-controls="cardDialog" data-card="atelier">走进展览</button>
       </article>
 
       <article class="design-card dispatch" aria-labelledby="dispatch-title">
@@ -109,7 +109,7 @@
           <li><span>整理校样批注</span><b>午前</b></li>
           <li><span>检查排版结果</span><b>16:00</b></li>
         </ol>
-        <button type="button" class="open" data-card="dispatch">展开全部任务 <span aria-hidden="true">↗</span></button>
+        <button type="button" class="open" aria-haspopup="dialog" aria-controls="cardDialog" data-card="dispatch">展开全部任务</button>
       </article>
 
       <article class="design-card people" aria-labelledby="people-title">
@@ -122,19 +122,19 @@
           <div class="row"><dt>内容发布</dt><dd>允许</dd></div>
           <div class="row"><dt>账号管理</dt><dd>不允许</dd></div>
         </dl>
-        <button type="button" class="open" data-card="people">查看成员权限 <span aria-hidden="true">↗</span></button>
+        <button type="button" class="open" aria-haspopup="dialog" aria-controls="cardDialog" data-card="people">查看成员权限</button>
       </article>
     </section>
     <footer>
       <span>合成数据 · 仅在本页演示，刷新后重置</span>
-      <a href="#start">回到顶部 ↑</a>
+      <a href="#start">回到顶部 <svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17V3m-6 6 6-6 6 6"/></svg></a>
     </footer>
   </main>
   <dialog id="cardDialog" aria-labelledby="panelTitle" aria-describedby="panelLead">
     <div class="sheet-shell">
       <div class="row">
         <div class="sheet-kicker" id="panelKicker"></div>
-        <button type="button" id="closePanel" class="icon" aria-label="关闭详情">×</button>
+        <button type="button" id="closePanel" class="icon" aria-label="关闭详情"><svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button>
       </div>
       <h2 id="panelTitle"></h2>
       <p id="panelLead"></p>

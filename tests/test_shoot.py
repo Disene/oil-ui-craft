@@ -1388,6 +1388,62 @@ if(location.search.includes('fixed')){
         normal, = json.loads((out / 'report.json').read_text(encoding='utf-8'))
         self.assertFalse({h['rule'] for h in normal['lint']} & rules)
 
+    def test_craft_checks_inline_cues_and_filtered_options_without_exposing_text(self):
+        rows = self.audit_sample("""
+          <style>a {text-decoration:none;color:inherit} .line {text-decoration:underline}
+          .other::after {content:"→"} .different {font-weight:bold}</style>
+          <nav><p>入口 <a href="#one">查找</a></p></nav>
+          <p>请先看<a href="#two">隐藏的样本名称</a>再继续。</p>
+          <p><a href="#three">独立入口</a></p>
+          <p>带<a class="line" href="#four">下划线</a>的链接</p>
+          <p>带<a class="other" href="#five">图标</a>的链接</p>
+          <p>带<a class="different" href="#six">强调</a>的链接</p>
+          <p>几乎<a href="#seven" style="color:#222">同色</a>的链接</p>
+          <p>明显<a href="#eight" style="color:#888">换色</a>的链接</p>
+          <input role="combobox" aria-expanded="true" aria-activedescendant="stale">
+          <input role="combobox" aria-expanded="true" aria-activedescendant="working">
+          <input role="combobox" aria-expanded="false" aria-activedescendant="none">
+          <div hidden id="stale">secret</div><div id="working">active</div>
+        """, "--craft-check", "--size", "640x780")
+        hints = {h["rule"]: h for h in rows[0]["lint"]}
+        for key, count in (("craftInlineLink", 2), ("craftComboTarget", 1)):
+            self.assertEqual(hints[key]["count"], count, hints)
+            self.assertNotIn("隐藏的样本名称", json.dumps(hints[key], ensure_ascii=False))
+
+    def test_craft_select_icon_tracks_available_end_padding_and_native_indicator(self):
+        rows = self.audit_sample("""
+          <style>
+          select {display:block; width:250px; height:40px; appearance:none; padding-inline-end:12px;
+            background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E") right 10px center / 16px no-repeat}
+          .rtl {direction:rtl; background-position:left 6px center}
+          .room {padding-inline-end:32px}
+          .system {appearance:auto}
+          .start {background-position:left 8px center}
+          </style>
+          <select id="bad"><option>Private sample</option></select>
+          <select id="rtl" class="rtl"><option>RTL</option></select>
+          <select class="room"><option>Space</option></select>
+          <select class="start"><option>Flag</option></select>
+          <select class="system"><option>Native</option></select>
+          <select multiple><option>List</option></select>
+        """, "--craft-check", "--size", "640x780")
+        hints = {h["rule"]: h for h in rows[0]["lint"]}
+        self.assertEqual(hints["craftPickerSpace"]["count"], 2, hints)
+        self.assertEqual(hints["craftPickerDouble"]["count"], 1, hints)
+        self.assertNotIn("Private sample", json.dumps(hints['craftPickerSpace']))
+
+    def test_craft_conflict_requires_a_visible_error_on_another_field(self):
+        rows = self.audit_sample("""
+          <style>input{border:1px solid #a31a12}input:focus-visible{outline:2px solid #a31a12}</style>
+          <form><input id="valid"><input id="error" aria-invalid="true"></form>
+          <script>
+            if(location.search.includes('hidden')) document.querySelector('#error').hidden=true;
+            if(location.search.includes('fixed')) document.querySelector('#valid').style.outlineColor='#16315c';
+          </script>
+        """, "--craft-check", "--size", "640x780", "--states", "both,hidden,fixed", "--steps", "key Tab")
+        self.assertEqual([any(h['rule'] == 'craftFocusConflict' for h in row['lint'])
+                          for row in rows], [True, False, False])
+
     def test_craft_focus_uses_available_space(self):
         self.page.write_text('''<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,">
 <style>body{padding:24px}div{display:flex;overflow:hidden;gap:1px}

@@ -40,12 +40,7 @@ main { container-type: inline-size }
   color: inherit;
   border-color: currentColor;
 }
-.open span { font-size: 1.15rem; line-height: 1 }
 button.open:enabled:hover { color: var(--paper); background: var(--ink); border-color: transparent }
-@media (prefers-reduced-motion: no-preference) {
-  .open span { transition: translate 150ms ease }
-  .open:hover span { translate: 2px -2px }
-}
 
 /* 01 — keep the signal and axis legible on the same dark surface. */
 .signal {

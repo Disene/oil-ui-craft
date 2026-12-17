@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>到货登记 · 北桥书店</title>
   <link rel="stylesheet" href="bookshop.css">
+  <link rel="stylesheet" href="../select.css">
   <script src="bookshop.js" defer></script>
 </head>
 <body>
@@ -32,7 +33,8 @@
       <form id="stock" novalidate>
         <div class="field store">
           <label for="store">入库点</label>
-          <select id="store" aria-describedby="storeCopy">
+          <select class="craft-select" data-indicator="chevron" id="store" aria-describedby="storeCopy">
+            <button type="button"><selectedcontent></selectedcontent></button>
             <option>和平路店</option>
             <option>城市文化中心地下一层联合展售点</option>
           </select>

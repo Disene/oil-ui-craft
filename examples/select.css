@@ -1,0 +1,111 @@
+/* Single-value dropdowns only. Keep field geometry, surface and focus in the host theme. */
+select.craft-select:disabled { cursor: not-allowed }
+select.craft-select:enabled { cursor: pointer }
+
+@media not (forced-colors: active) {
+  :is(select.craft-select, .indicator-sample) {
+    --indicator: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 5.5 8 10.5 13 5.5' fill='none' stroke='%23192941' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  :is(select.craft-select, .indicator-sample)[data-indicator="pair"] {
+    --indicator: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 6 8 2.5 11.5 6M4.5 10 8 13.5 11.5 10' fill='none' stroke='%2355657c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  :is(select.craft-select, .indicator-sample)[data-indicator="caret"] {
+    --indicator: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.6 5.5h8.8q1.5 0 .55 1.2l-4.2 4.6q-.75.85-1.5 0l-4.2-4.6q-.95-1.2.55-1.2Z' fill='%23283d35'/%3E%3C/svg%3E");
+  }
+  select.craft-select:not([multiple]):not([size]) {
+    appearance: none;
+    padding-inline-end: calc(var(--select-inset, 10px) + 16px + 8px);
+    text-overflow: ellipsis;
+    background-image: var(--indicator);
+    background-repeat: no-repeat;
+    background-size: 16px 16px;
+    background-position: right var(--select-inset, 10px) center;
+  }
+  select.craft-select:not([multiple]):not([size]):dir(rtl) {
+    background-position: left var(--select-inset, 10px) center;
+  }
+}
+
+/* Keep the system picker for touch and forced colors. The browser owns keys,
+   focus, dismissal and selection in both modes. */
+@media (pointer: fine) and (forced-colors: none) {
+  @supports (appearance: base-select) and selector(select::picker(select)) and selector(select::picker-icon) {
+    select.craft-select:not([multiple]):not([size]) {
+      --choice: var(--select-accent, var(--accent, Highlight));
+      --surface: var(--select-surface, var(--paper, Canvas));
+      appearance: base-select;
+      display: inline-flex;
+      align-items: center;
+      justify-content: start;
+      position: relative;
+      background-image: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-align: start;
+
+      /* Long labels can opt into a real text box using the native selectedcontent element. */
+      & > button { display: contents }
+      & selectedcontent {
+        display: block;
+        min-inline-size: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      &::picker-icon {
+        content: "";
+        position: absolute;
+        inset-inline-end: var(--select-inset, 10px);
+        top: calc(50% - 8px);
+        width: 16px;
+        height: 16px;
+        background-color: currentColor;
+        mask: var(--indicator) center / contain no-repeat;
+        pointer-events: none;
+      }
+      &:open { border-color: var(--choice) }
+      &:open::picker-icon { background-color: var(--choice) }
+      &:open:not([data-indicator="pair"])::picker-icon { rotate: 180deg }
+
+      &::picker(select) {
+        appearance: base-select;
+        margin-block: 5px;
+        padding: 4px;
+        max-inline-size: calc(100vw - 16px);
+        max-block-size: min(50vh, 18em);
+        background-color: var(--surface);
+        color: inherit;
+        border: 1px solid color-mix(in srgb, currentColor 24%, var(--surface));
+        border-radius: var(--control-radius, var(--radius, 6px));
+        box-shadow: 0 6px 18px color-mix(in srgb, currentColor 15%, transparent);
+      }
+      & option {
+        min-block-size: 2.5em;
+        padding: 6px 8px;
+        gap: 8px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        border-radius: 3px;
+        cursor: pointer;
+      }
+      & option::checkmark {
+        content: "";
+        order: 1;
+        flex: none;
+        margin-inline-start: auto;
+        width: 16px;
+        height: 16px;
+        background-color: var(--choice);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3.5 3.5L13 5' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+      }
+      & option:checked {
+        color: var(--choice);
+        font-weight: 600;
+        background-color: color-mix(in srgb, var(--choice) 8%, var(--surface));
+      }
+      & option:enabled:hover { background-color: color-mix(in srgb, currentColor 8%, var(--surface)) }
+      & option:focus-visible { outline: 2px solid var(--choice); outline-offset: -2px }
+      & option:disabled { cursor: not-allowed; color: GrayText }
+    }
+  }
+}

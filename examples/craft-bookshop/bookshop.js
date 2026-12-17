@@ -17,8 +17,14 @@
   ];
   // Original two-ink jackets. Zoom the very same illustration in the detail view.
   function jacket(index) {
+    if (index === 0) {
+      const cover = make('img', '', 'binding');
+      cover.alt = '';
+      cover.src = '../plates/flora.svg';
+      return cover;
+    }
     const drawings = [
-      '<path d="M45 116Q32 76 70 20M46 88Q13 79 20 44Q51 54 46 88M55 65Q68 44 83 50Q78 75 55 65M58 42Q36 34 47 12Q63 20 58 42Z" fill="currentColor"/>',
+      null,
       '<circle cx="62" cy="41" r="21" fill="currentColor"/><path d="M0 94 38 61 65 82 84 70 108 84M0 104 38 71 65 92 84 80 108 94M0 114 38 81 65 102 84 90 108 104" fill="none" stroke="currentColor" stroke-width="5"/>',
       '<path d="M23 111V27H81V111H65V72a13 13 0 0 0-26 0V111Z" fill="currentColor"/>',
       '<circle cx="48" cy="53" r="29" stroke="currentColor" stroke-width="1" fill="none"/><path d="M20 71 84 34 51 75 45 61Z" fill="currentColor"/>',

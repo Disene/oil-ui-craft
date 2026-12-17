@@ -118,5 +118,5 @@ dd { margin-top: var(--xs); font-size: .9375rem }
 @media (forced-colors: active) {
   :checked + .mark, .solid { background: Highlight; color: HighlightText }
   .mark, .rows, .rows label + label { border-color: CanvasText }
-  .rows label:active { text-decoration: underline }
+  .rows label:active .mark { outline: 2px solid Highlight }
 }

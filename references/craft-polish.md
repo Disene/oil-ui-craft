@@ -21,6 +21,16 @@
 | 点击后多出一圈，或者 Tab 走丢 | 分开截取悬停、按下、松开、移开、Tab 到达与离开。查看真正获得焦点的元素和绘制轮廓的一层 | [焦点的三种位置](craft-interaction.md#焦点轮廓与控件边界)都可以成立。保留用户能够识别的焦点和持续选择，不用 blur 消除反馈 |
 | 动画很顺，操作反而慢 | 先让操作生效，反馈贴近变化的对象。试着快速反向、连按、切换对象和切后台 | 需要理解空间变化时保留连续过渡。高频重复输入可用即时反馈。减动时仍能读出新状态 |
 
+## 让排版经得起换内容
+
+**先算内容拿到的空间。** 从真实容器内宽扣掉不可省的图标、单位、内距和间隔，再用实际字体量最难区分的两项。例如一个 288px 宽的字段，两边各 1px 边框，起始内距 12px，末端给图标与空隙 36px，文字可用 238px。两个只差末尾编号的值如果都需要 240px，优先腾出无意义的外层内距，或让完整值换行。图标不能挡字，别拿全站缩字去补这 2px。这些数字只解释算法。
+
+**再校准阅读节奏。** 用内容实际出现的组合，如“陈列室 B2 · 10:08 · 1,280 件”，再换成两行中文、一位数和空值。看汉字与数字的重心、同列基线、单位位置、列表首尾。检查浏览器真正渲染的字体，缺少中间字重时先用位置、行距和明度拉开层次。标题与下一段靠近，标签离自己的字段近于上一字段，错误跟随当前字段。列表密度用能同时比对几条真实对象来决定。阅读型内容优先控制行长和段间停顿。
+
+**最后检查边缘和层级。** 暂时移去分区描边仍能读懂结构时，可只保留输入、选中或真正独立的表面。并排分段控件共享接缝，外缘按组件规范处理。内外两层确需圆角且等距时，内圆半径可从外圆半径减去两边界间的实际距离开始试，小于零取直角。仅查同心边缘，别把公式套给所有父子控件。缩到实际显示尺寸检查亮边、漏底、阴影裁切和焦点。
+
+**动一次再决定。** 让鼠标经过同一行，Tab 换到相邻项，给最长值加上报错和加载结果。观察相邻操作有没有被字重或临时边框推走。预期内容增高时允许自然换行，错误出现后也要保留阅读次序。需复现微小跳动时用[旅程工具](engineering-acceptance.md)量操作前后的尺寸。
+
 ## 辅助说明何时出现
 
 先看没有辅助文案的版本。让人试填或试选一次，找出真正犹豫或做错的地方。能改名称、把单位并入标签、收窄可选范围或改善操作顺序，就先改这些。说明可以是零句。只为凑满栅格、对齐卡片高度或显得周到而加的句子可以直接删掉。
@@ -52,4 +62,4 @@
 
 优先修改影响核心任务的问题，沿原来失败的路径复测。深度精修有具体遗留问题时可再做定向复审，最多三轮。主观分数仅表示看图意见。一次交付说清改了什么、相同状态如何变化和还没验证什么。
 
-进一步查阅 [Carbon 的字体角色](https://carbondesignsystem.com/elements/typography/overview/)、[间距](https://carbondesignsystem.com/elements/spacing/overview/)、[Fluent 2 的形状](https://fluent2.microsoft.design/shapes)、[GOV.UK 辅助说明](https://design-system.service.gov.uk/patterns/question-pages/)、[错误文案](https://design-system.service.gov.uk/components/error-message/)和[警告](https://design-system.service.gov.uk/components/warning-text/)。
+找视觉方向和动效时，按[实际任务选近期产品案例](../docs/PRO-REFERENCES.md#按设计问题选案例)。校准组件可查 [Carbon 的字体角色](https://carbondesignsystem.com/elements/typography/overview/)、[间距](https://carbondesignsystem.com/elements/spacing/overview/)和 [Fluent 2 的形状](https://fluent2.microsoft.design/shapes)。判断何时需要解释、纠错和预警，可参考 GOV.UK 的[辅助说明](https://design-system.service.gov.uk/patterns/question-pages/)、[错误文案](https://design-system.service.gov.uk/components/error-message/)和[警告](https://design-system.service.gov.uk/components/warning-text/)。控件外观沿用项目的设计系统。

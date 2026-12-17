@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>下拉与链接 · Oil UI Craft</title>
+  <link rel="stylesheet" href="../craft-cards/controls.css">
+  <link rel="stylesheet" href="choices.css">
+  <link rel="stylesheet" href="../select.css">
+</head>
+<body>
+  <header class="mast">
+    <a class="brand" href="../index.html"><svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg> Craft</a>
+    <nav aria-label="交互细节">
+      <a href="index.html">焦点与选中</a>
+      <a href="choices.html" aria-current="page">下拉与链接</a>
+    </nav>
+  </header>
+  <main>
+    <h1>下拉与链接</h1>
+    <form autocomplete="off" aria-label="三种下拉箭头">
+      <div class="specimens">
+        <section>
+          <div class="drawing" aria-hidden="true"><i class="indicator-sample" data-indicator="chevron"></i></div>
+          <h2>开口折角</h2>
+          <label for="branch">取书门店</label>
+          <select id="branch" class="craft-select" data-indicator="chevron">
+            <option>北桥书店 · 和平路店</option>
+            <option>城市文化中心联合展售点</option>
+            <option disabled>河岸店（装修中）</option>
+          </select>
+        </section>
+        <section>
+          <div class="drawing" aria-hidden="true"><i class="indicator-sample" data-indicator="pair"></i></div>
+          <h2>双向折角</h2>
+          <label for="role">账号角色</label>
+          <select id="role" class="craft-select" data-indicator="pair">
+            <option>全部角色</option><option>内容维护者</option><option>客服</option><option>管理员</option>
+          </select>
+        </section>
+        <section>
+          <div class="drawing" aria-hidden="true"><i class="indicator-sample" data-indicator="caret"></i></div>
+          <h2>实心三角</h2>
+          <label for="steps">挑战步数</label>
+          <select id="steps" class="craft-select" data-indicator="caret">
+            <option>从容 · 18 步</option><option>适中 · 12 步</option><option>专注 · 8 步</option>
+          </select>
+        </section>
+      </div>
+      <div class="links">
+        <section>
+          <h2>正文链接</h2>
+          <p>试试用<a href="../craft-patterns/index.html#finder">可搜索选择框</a>筛选场地。</p>
+        </section>
+        <section>
+          <h2>独立入口</h2>
+          <a class="destination" href="../craft-bookshop/edit.html">试填到货登记<svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
+        </section>
+        <section>
+          <h2>页内操作</h2>
+          <button type="reset">还原三项选择</button>
+        </section>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

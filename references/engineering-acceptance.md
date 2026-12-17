@@ -38,6 +38,34 @@
 
 支持的动作以 `python3 <skill>/scripts/ux_journey.py --help` 和源文件 `ACTIONS` 为准。`expectText / expectValue / expectCount / expectAttribute / expectUrl / expectFocused` 会等待异步状态，避免“点击后立即读取一次”造成假阴性。`loadHtml` 只用于可信的本地小型静态 fixture，不代表真实服务器路由测试。
 
+### 焦点和悬停有没有挤动控件
+
+把以下片段放进页面就绪后的 `steps`。假设下一次 Tab 聚焦“编辑”，先查它是否变宽，再查悬停加粗时旁边的“保存”有没有被推开。
+
+```json
+[
+  {"action":"rememberBox","target":"#edit"},
+  {"action":"press","key":"Tab"},
+  {"action":"expectFocused","target":"#edit"},
+  {"action":"expectSameBox","target":"#edit","sizeOnly":true},
+  {"action":"rememberBox","target":"#save"},
+  {"action":"hover","target":"#edit"},
+  {"action":"expectSameBox","target":"#save","tolerance":0.5}
+]
+```
+
+每个 `target` 应唯一定位可见对象，比较时沿用上次记忆的同一选择器。报告中 `delta_px` 为后值减前值，默认逐项检查文档坐标 x、y 和宽高，任一项绝对变化超过 0.5 CSS px 即失败。页面滚动已抵消。嵌套滚动、固定或吸顶控件可用 `sizeOnly:true` 只查宽高。三种新动作不自动截取失败画面。测量只比较前后稳定状态，动画中途的跳动和焦点环裁切仍需看录屏或截图。
+
+### 可见文字与表单值
+
+选择器显示正确仍可能提交空值、旧 ID 或两个同名值。用 `expectValue` 检查可见输入，再用以下一步比对表单实际包含的字段。把这对断言放在确认、改选后取消、重置中最容易出错的位置。
+
+```json
+{"action":"expectFormValue","target":"#filters","name":"region","value":"w"}
+```
+
+`target` 唯一定位表单。字符串期望唯一项，数组期望按顺序完全相同，`[]` 表示没有该键，`""` 表示存在一个空值。先等相关界面状态稳定。这一步仅构造一次 `FormData`，会触发页面已有的 `formdata` 监听器，不点击提交，不把值写进 JSON 报告。仅在允许检查的页面使用。它不证明请求内容或服务端保存结果，手写 JSON 提交的应用应验证其实际数据路径。
+
 ## 必须明确的结果层级
 
 | 报告字段 | 正确解释 |

@@ -27,6 +27,26 @@ class CraftStates(unittest.TestCase):
         cls.addClassCleanup(cls.browser.close)
         ART.mkdir(parents=True, exist_ok=True)
 
+    def test_inline_link_and_three_native_selects(self):
+        for width in (1440, 390, 320):
+            with self.subTest(width=width):
+                p = self.browser.new_page(viewport={'width': width, 'height': 844})
+                self.addCleanup(p.close)
+                p.goto((PAGE.parent / 'choices.html').as_uri())
+                expect(p.locator('.links p a')).to_have_css('text-decoration-line', 'underline')
+                expect(p.locator('.destination')).to_have_css('text-decoration-line', 'none')
+                expect(p.locator('button[type=reset]')).to_have_css('text-decoration-line', 'none')
+                fields = p.locator('select')
+                self.assertEqual(len(set(fields.evaluate_all(
+                    "els => els.map(el => getComputedStyle(el).getPropertyValue('--indicator'))"))), 3)
+                for field in fields.all():
+                    field.select_option(index=1)
+                p.locator('button[type=reset]').click()
+                self.assertEqual(fields.evaluate_all('els => els.map(el => el.selectedIndex)'), [0, 0, 0])
+                self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+                p.locator('.links p a').click()
+                expect(p.locator('#finder [role=combobox]')).to_be_visible()
+
     def test_reading_list(self):
         for width in (1440, 390, 320):
             with self.subTest(width=width):
@@ -50,11 +70,13 @@ class CraftStates(unittest.TestCase):
                     expect(control).to_have_css('outline-offset', offset)
                     self.assertEqual(before, control.bounding_box())
 
-                link = p.locator('header a')
+                link = p.locator('header .brand')
                 name = p.get_by_role('textbox')
                 save = p.get_by_role('button')
                 first, second, third = p.get_by_role('checkbox').all()
                 tab(link, '0px')
+                tab(p.locator('header [aria-current]'), '0px')
+                tab(p.locator('a[href="choices.html"]'), '0px')
                 tab(name, '0px')
                 shot('name')
                 tab(save, '2px')

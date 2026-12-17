@@ -70,6 +70,9 @@ class Cards(unittest.TestCase):
         p.on('pageerror',lambda e:problems.append(str(e)))
         for name in ['signal','ledger','route','atelier','dispatch','people']:
             source=p.locator(f'button[data-card="{name}"]')
+            expect(source).to_have_attribute('aria-haspopup', 'dialog')
+            expect(source).to_have_attribute('aria-controls', 'cardDialog')
+            self.assertNotIn('↗', source.inner_text())
             source.click()
             expect(p.locator('#cardDialog')).to_be_visible()
             expect(p.locator('#closePanel')).to_be_focused()

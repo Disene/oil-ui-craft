@@ -40,7 +40,7 @@ class Bookshop(unittest.TestCase):
     def test_gallery_links_and_keyboard(self):
         p = self.page(320, 'index.html')
         links = p.locator('nav a').evaluate_all('items => items.map(a => a.getAttribute("href"))')
-        self.assertEqual(len(set(links)), 8)
+        self.assertEqual(len(set(links)), 9)
         for target in links:
             self.assertTrue((EXAMPLES / target).is_file(), target)
         p.keyboard.press('Tab')
@@ -48,7 +48,19 @@ class Bookshop(unittest.TestCase):
         p.keyboard.press('Enter')
         expect(p.locator('#list button')).to_have_count(6)
         p.locator('footer a').click()
-        expect(p.locator('nav a')).to_have_count(8)
+        expect(p.locator('nav a')).to_have_count(9)
+
+    def test_desktop_previews_follow_input_without_stealing_focus(self):
+        p = self.page(1280, 'index.html')
+        rows = p.locator('nav a')
+        self.assertTrue(p.evaluate('Array.from(document.images).every(i => i.naturalWidth > 0)'))
+        rows.nth(6).hover()
+        expect(rows.nth(6)).to_have_attribute('data-preview', '')
+        p.keyboard.press('Tab')
+        expect(rows.first).to_be_focused()
+        expect(rows.first).to_have_attribute('data-preview', '')
+        expect(rows.first.locator('.print')).to_have_css('translate', 'none')
+        expect(p.locator('nav [data-preview]')).to_have_count(1)
 
     def test_search_and_return(self):
         for width in (1280, 390, 320):
@@ -94,7 +106,7 @@ class Bookshop(unittest.TestCase):
                 }"""))
                 title.fill('  ')
                 qty.fill('0')
-                p.locator('#stock button').click()
+                p.locator('#stock button[type=submit]').click()
                 expect(title).to_be_focused()
                 expect(title).to_have_css('outline-offset', '0px')
                 expect(p.locator('[aria-invalid=true]')).to_have_count(2)
@@ -115,5 +127,13 @@ class Bookshop(unittest.TestCase):
                 self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
                 p.set_viewport_size({'width': 260, 'height': 810})
                 expect(p.locator('#storeCopy')).to_have_text(name)
+                if store.evaluate("e => getComputedStyle(e).appearance === 'base-select'"):
+                    # Keep long values out of the icon gutter even when the picker is closed.
+                    self.assertTrue(store.evaluate("""e => {
+                        const text = e.querySelector('selectedcontent');
+                        return text.scrollWidth > text.clientWidth &&
+                            text.getBoundingClientRect().right <= e.getBoundingClientRect().right -
+                                parseFloat(getComputedStyle(e).paddingInlineEnd);
+                    }"""))
                 store.select_option(index=0)
                 expect(p.locator('#storeCopy')).to_be_hidden()

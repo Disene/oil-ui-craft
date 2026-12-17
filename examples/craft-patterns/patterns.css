@@ -9,7 +9,9 @@ main { container-type: inline-size }
 }
 .jump { gap: var(--xs) var(--lg); margin-bottom: var(--lg); font-size: .9375rem }
 .jump a { color: var(--accent); font-weight: 550 }
-.jump a:hover { text-decoration: underline; text-underline-offset: 4px }
+@media (hover: hover) {
+  .jump a:hover { text-decoration: underline; text-underline-offset: .24em }
+}
 .row { justify-content: space-between }
 .group {
   display: grid;
@@ -71,9 +73,16 @@ button[aria-pressed="true"] {
   color: var(--paper);
   background: var(--ink);
   border-color: transparent;
-  text-decoration: underline;
-  text-underline-offset: 5px;
 }
+button[aria-pressed] {
+  --inset: var(--gap);
+  gap: var(--xs);
+  padding-inline: var(--inset);
+}
+button[aria-pressed] .glyph { width: 16px; height: 16px }
+/* Reserve the tick inside each stable target when the choice moves. */
+button[aria-pressed="false"] .glyph { display: none }
+button[aria-pressed="false"] { padding-inline: calc(var(--inset) + 10px) }
 button[aria-pressed="true"]:enabled:hover { color: #fff; background: var(--accent) }
 .metric { align-items: baseline; font-size: .9375rem }
 .metric strong { font-size: clamp(2.125rem, 15cqi, 4rem); font-weight: 580; line-height: 1.15; letter-spacing: -.045em }
@@ -86,7 +95,7 @@ p[role="status"]:empty, p.announce-only {
 /* 07 & 08 — metrics have text equivalents for every graphic state. */
 .trend .actions { gap: var(--sm) }
 .trend figure { margin-top: auto }
-.trend svg { display: block; height: 104px; width: 100%; color: var(--accent) }
+.trend figure svg { display: block; height: 104px; width: 100%; color: var(--accent) }
 .trend figcaption { font: .8125rem/1.5 var(--mono); margin-top: var(--sm); color: var(--muted) }
 #trendDelta { color: var(--accent); font-weight: 600 }
 .quota { background: var(--wash) }
@@ -113,7 +122,7 @@ p[role="status"]:empty, p.announce-only {
 .ticket-date { border-bottom: 1px dashed #bfae98; padding-bottom: var(--md) }
 .ticket-date strong { font: 4rem/1 var(--serif); color: #834625 }
 .ticket fieldset .actions { gap: var(--sm) }
-.ticket [data-slot] { font-variant-numeric: tabular-nums; padding-inline: var(--gap) }
+.ticket [data-slot] { font-variant-numeric: tabular-nums }
 .ticket .primary, .calculator #priceDescription { margin-top: auto }
 .ticket #bookingStatus { min-height: 1.6em }
 .calculator .metric { margin-block: var(--gap) }
@@ -123,7 +132,7 @@ p[role="status"]:empty, p.announce-only {
 .stages { display: flex; gap: var(--sm); padding: 0; list-style: none; margin-top: var(--lg) }
 .stages li { flex: 1; color: var(--muted); padding-top: var(--gap); border-top: 4px solid #cbc4d9 }
 .stages [aria-current] { border-color: var(--accent); color: var(--accent); font-weight: 700 }
-.stages [aria-current]::after { content: " ↓" }
+.stages [aria-current]::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-inline-start: var(--sm); vertical-align: middle }
 .kanban #taskState { font-size: 1.0625rem; color: var(--ink) }
 .kanban .actions { margin-top: auto; margin-bottom: var(--status-height, 0) }
 
@@ -163,7 +172,7 @@ p[role="status"]:empty, p.announce-only {
 .artwork[data-art="0"] g:first-child, .artwork[data-art="1"] g:nth-child(2), .artwork[data-art="2"] g:last-child { opacity: 1 }
 @media (prefers-reduced-motion: no-preference) {
   .artwork g { transition: opacity 180ms ease }
-  #inlineDrawer:not([hidden]), details[open] p, .combo + ul:not([hidden]) { animation: appear 160ms ease-out }
+  #inlineDrawer:not([hidden]), details[open] p { animation: appear 160ms ease-out }
   @keyframes appear { from { opacity: .5; translate: 0 -4px } }
 }
 
@@ -173,6 +182,11 @@ p[role="status"]:empty, p.announce-only {
 #csvFile { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
 #csvFile[aria-invalid="true"] + label { background: var(--error) }
 summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  list-style: none;
   min-height: var(--control-height);
   padding: var(--sm);
   margin-inline: calc(-1 * var(--sm));
@@ -180,44 +194,24 @@ summary {
   font-weight: 550;
   border-radius: var(--control-radius);
 }
-summary::marker { color: var(--accent) }
+summary::-webkit-details-marker { display: none }
+summary .glyph { color: var(--muted) }
+details[open] summary .glyph, [aria-expanded="true"] > .glyph { rotate: 180deg }
+@media (prefers-reduced-motion: no-preference) {
+  summary .glyph, [aria-expanded] > .glyph { transition: rotate 180ms cubic-bezier(.2,.78,.2,1) }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .exhibit button .glyph { transition: translate 160ms ease-out }
+  #artPrev:hover .glyph { translate: -2px }
+  #artNext:hover .glyph { translate: 2px }
+}
 details p { padding-block: var(--sm) var(--gap) }
 
 /* 17–19 — checklist, keyboard search and recoverable changes. */
 progress { width: 100%; min-width: 0; height: 6px; accent-color: var(--accent) }
 .check:has([data-ready]:checked) { color: var(--muted); text-decoration: line-through }
-.combo { position: relative }
-#place {
-  min-height: var(--control-height);
-  width: 100%;
-  min-width: 0;
-  background: var(--paper);
-  border: 1px solid var(--control-edge);
-  border-radius: var(--control-radius);
-  padding: var(--sm) 44px var(--sm) var(--gap);
-}
-#place:hover { border-color: var(--accent) }
-.combo::after {
-  content: "";
-  width: 9px;
-  height: 9px;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  position: absolute;
-  inset: 50% 18px auto auto;
-  pointer-events: none;
-  transform: translateY(-70%) rotate(45deg);
-}
-.combo:has([aria-expanded="true"])::after { transform: translateY(-30%) rotate(225deg) }
-#placeList {
-  list-style: none;
-  border: 1px solid var(--control-edge);
-  border-radius: var(--control-radius);
-  padding: var(--xs);
-}
-#placeList li { padding: 10px var(--gap); cursor: pointer; border-radius: var(--control-radius); min-height: var(--control-height) }
-#placeList li:hover { background: var(--bg) }
-#placeList li[aria-selected="true"] { background: var(--wash); outline: 2px solid var(--accent); outline-offset: -2px }
+/* Keep the list anchored without pushing the next card out from under a click. */
+.finder:focus-within { z-index: 1 }
 .preferences { background: #ede9f5 }
 .switch { justify-content: space-between }
 .switch input {
@@ -236,9 +230,6 @@ progress { width: 100%; min-width: 0; height: 6px; accent-color: var(--accent) }
 @media (prefers-reduced-motion: no-preference) {
   .switch input::before { transition: translate 160ms ease }
 }
-@media (hover: none) and (pointer: coarse) {
-  #placeHelp { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
-}
 .preferences label:has(:disabled) { cursor: wait; color: var(--muted) }
 .switch input:disabled { cursor: wait; opacity: .55 }
 #savePreferences[aria-busy="true"] { cursor: progress; background: var(--muted); min-width: 6rem }
@@ -250,6 +241,7 @@ progress { width: 100%; min-width: 0; height: 6px; accent-color: var(--accent) }
 }
 
 @container (max-width: 300px) {
+  button[aria-pressed] { --inset: 5px }
   .quota-body { gap: var(--gap) }
   .ring { width: min(100%, 104px) }
   .ring strong { font-size: 1.25rem }
@@ -262,8 +254,6 @@ progress { width: 100%; min-width: 0; height: 6px; accent-color: var(--accent) }
   .cover { padding: var(--sm) }
   .jump { font-size: .875rem }
   .switch { flex-wrap: wrap }
-  #place { padding-inline: var(--sm) var(--xl) }
-  .combo::after { right: 12px }
 }
 @media (forced-colors: active) {
   .pattern { outline: 1px solid CanvasText }
@@ -272,7 +262,6 @@ progress { width: 100%; min-width: 0; height: 6px; accent-color: var(--accent) }
   .ring { outline: 1px solid CanvasText }
   .trend path:not(#trendArea) { stroke: CanvasText }
   #trendArea { fill: none }
-  #placeList li[aria-selected="true"] { outline-color: Highlight }
   .cover { forced-color-adjust: none }
-  .error { text-decoration: underline }
+  .error { border-inline-start: 3px solid CanvasText; padding-inline-start: var(--sm) }
 }

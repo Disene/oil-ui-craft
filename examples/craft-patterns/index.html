@@ -6,11 +6,17 @@
   <title>交互组件 · Oil UI Craft</title>
   <link rel="stylesheet" href="../craft-cards/controls.css">
   <link rel="stylesheet" href="patterns.css">
+  <link rel="stylesheet" href="../combobox.css">
+  <script src="../combobox.js" defer></script>
   <script src="patterns.js" defer></script>
 </head>
 <body id="start">
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="chevron" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></symbol>
+    <symbol id="tick" viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></symbol>
+  </svg>
   <header class="mast">
-    <a class="brand" href="../index.html"><span aria-hidden="true">←</span> Craft</a>
+    <a class="brand" href="../index.html"><svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg> Craft</a>
     <nav aria-label="组件目录">
       <a href="../craft-cards/index.html">空间卡片</a>
       <a href="../craft-patterns/index.html" aria-current="page">交互组件</a>
@@ -34,8 +40,8 @@
         <div class="row">
           <span class="top">07 / 趋势比较</span>
           <div class="actions" role="group" aria-label="统计周期">
-            <button data-period="week" aria-pressed="true">本周</button>
-            <button data-period="month" aria-pressed="false">本月</button>
+            <button data-period="week" aria-pressed="true"><svg class="glyph" aria-hidden="true"><use href="#tick"/></svg>本周</button>
+            <button data-period="month" aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#tick"/></svg>本月</button>
           </div>
         </div>
         <h2>秋季刊阅读量</h2>
@@ -85,9 +91,9 @@
         <fieldset>
           <legend>选择时段</legend>
           <div class="actions">
-            <button data-slot="10:00" aria-pressed="false">10:00</button>
-            <button data-slot="14:00" aria-pressed="false">14:00</button>
-            <button data-slot="16:00" aria-pressed="false">16:00</button>
+            <button data-slot="10:00" aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#tick"/></svg>10:00</button>
+            <button data-slot="14:00" aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#tick"/></svg>14:00</button>
+            <button data-slot="16:00" aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#tick"/></svg>16:00</button>
           </div>
         </fieldset>
         <button id="book" class="primary" disabled>确认时段</button>
@@ -128,7 +134,7 @@
         <h2>标题字样</h2>
         <div class="specimen" aria-hidden="true">秋 <i>Aa</i></div>
         <p>秋季刊 · 标题与章节页用字</p>
-        <button id="drawerToggle" aria-expanded="false" aria-controls="inlineDrawer">展开使用条件</button>
+        <button id="drawerToggle" aria-expanded="false" aria-controls="inlineDrawer"><span>展开使用条件</span><svg class="glyph" aria-hidden="true"><use href="#chevron"/></svg></button>
         <section id="inlineDrawer" hidden>
           <h3>使用条件</h3>
           <p>仅供样刊排版试读。印刷或对外发行前，请向字体提供方确认授权范围。</p>
@@ -178,8 +184,8 @@
           </g>
         </svg>
         <div class="actions">
-          <button class="icon" id="artPrev" aria-label="上一幅作品">←</button>
-          <button class="icon" id="artNext" aria-label="下一幅作品">→</button>
+          <button class="icon" id="artPrev" aria-label="上一幅作品"><svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg></button>
+          <button class="icon" id="artNext" aria-label="下一幅作品"><svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
         </div>
       </article>
     </section>
@@ -201,9 +207,9 @@
         <span class="top">16 / 分层说明</span>
         <h2>文件选择常见问题</h2>
         <div class="questions">
-          <details><summary>可以直接选 Excel 工作簿吗？</summary><p>请先把需要的工作表另存为 CSV，再选择新文件。</p></details>
-          <details><summary>超过大小限制怎么办？</summary><p>试着精简列，或按刊期拆成几个小文件，再逐个检查。</p></details>
-          <details><summary>清除后，原文件还在吗？</summary><p>还在。清除只会取消本页的选择，磁盘上的文件不受影响。</p></details>
+          <details><summary>可以直接选 Excel 工作簿吗？<svg class="glyph" aria-hidden="true"><use href="#chevron"/></svg></summary><p>请先把需要的工作表另存为 CSV，再选择新文件。</p></details>
+          <details><summary>超过大小限制怎么办？<svg class="glyph" aria-hidden="true"><use href="#chevron"/></svg></summary><p>试着精简列，或按刊期拆成几个小文件，再逐个检查。</p></details>
+          <details><summary>清除后，原文件还在吗？<svg class="glyph" aria-hidden="true"><use href="#chevron"/></svg></summary><p>还在。清除只会取消本页的选择，磁盘上的文件不受影响。</p></details>
         </div>
       </article>
     </section>
@@ -222,18 +228,18 @@
         <p id="readyStatus" role="status"></p>
       </article>
 
-      <article class="pattern finder" data-pattern="combobox">
+      <article class="pattern finder" id="finder" data-pattern="combobox">
         <span class="top">18 / 可搜索选择</span>
         <h2>找个地方开读书会</h2>
         <div class="fields">
           <label for="place">空间名称</label>
-          <div class="combo">
-            <input id="place" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="placeList" autocomplete="off">
-          </div>
-          <ul id="placeList" role="listbox" aria-label="空间候选" hidden></ul>
+          <select data-combobox id="place" name="place">
+            <option value="">输入筛选</option>
+            <option value="reading">阅读空间</option>
+            <option value="making">制作工坊</option>
+            <option value="exhibit">展示长廊</option>
+          </select>
         </div>
-        <p id="placeStatus" role="status"></p>
-        <p id="placeHelp" hidden>↑ ↓ 浏览，Enter 选定，Esc 收起。</p>
       </article>
 
       <article class="pattern preferences" data-pattern="settings">
@@ -253,7 +259,7 @@
     </section>
     <footer>
       <span>合成数据 · 仅在本页演示，刷新后重置</span>
-      <a href="#start">回到顶部 ↑</a>
+      <a href="#start">回到顶部 <svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17V3m-6 6 6-6 6 6"/></svg></a>
     </footer>
   </main>
 </body>

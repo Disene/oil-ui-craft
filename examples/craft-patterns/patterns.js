@@ -115,7 +115,7 @@
     function drawer(open) {
       panel.hidden = !open;
       toggle.setAttribute('aria-expanded', String(open));
-      toggle.textContent = open ? '收起使用条件' : '展开使用条件';
+      toggle.querySelector('span').textContent = open ? '收起使用条件' : '展开使用条件';
       if (!open) toggle.focus();
     }
     toggle.addEventListener('click', () => drawer(panel.hidden));
@@ -190,82 +190,7 @@
     });
   }
 
-  // 18. Keep the input focused while traversing suggestions, including during IME input.
-  if ($('place')) {
-    const places = ['阅读空间', '制作工坊', '展示长廊'];
-    const field = $('place');
-    const list = $('placeList');
-    const help = $('placeHelp');
-    const status = $('placeStatus');
-    let matches = [];
-    let active = -1;
-    let composing = false;
-    function closeList() {
-      list.hidden = true;
-      help.hidden = true;
-      field.removeAttribute('aria-describedby');
-      if (matches.length) status.textContent = '';
-      field.setAttribute('aria-expanded', 'false');
-      field.removeAttribute('aria-activedescendant');
-      active = -1;
-    }
-    function setActive(i) {
-      active = i;
-      [...list.children].forEach((el, n) => el.setAttribute('aria-selected', String(n === i)));
-      field.setAttribute('aria-activedescendant', list.children[i].id);
-      list.children[i].scrollIntoView({block: 'nearest'});
-    }
-    function choose(i) {
-      field.value = matches[i];
-      closeList();
-      status.textContent = '已选择：' + matches[i];
-    }
-    function findPlaces() {
-      const query = field.value.trim();
-      matches = places.filter(x => x.includes(query));
-      closeList();
-      list.replaceChildren();
-      matches.forEach((name, i) => {
-        const li = document.createElement('li');
-        li.setAttribute('role', 'option');
-        li.id = 'place-option-' + i;
-        li.textContent = name;
-        li.setAttribute('aria-selected', 'false');
-        li.addEventListener('pointerdown', e => e.preventDefault());
-        li.addEventListener('click', () => choose(i));
-        list.append(li);
-      });
-      list.hidden = matches.length === 0;
-      field.setAttribute('aria-expanded', String(matches.length > 0));
-      help.hidden = list.hidden;
-      if (!list.hidden) field.setAttribute('aria-describedby', 'placeHelp');
-      // Announce counts and confirmed values without repeating the visible list or field.
-      status.classList.toggle('announce-only', !list.hidden);
-      status.textContent = matches.length ? '找到 ' + matches.length + ' 个候选。' : '没有匹配空间。清空输入可查看全部。';
-    }
-    field.addEventListener('input', () => { if (!composing) findPlaces(); });
-    field.addEventListener('focus', findPlaces);
-    field.addEventListener('click', () => { if (list.hidden && !composing) findPlaces(); });
-    field.addEventListener('blur', closeList);
-    field.addEventListener('compositionstart', () => { composing = true; });
-    field.addEventListener('compositionend', () => {
-      composing = false;
-      if (document.activeElement === field) findPlaces();
-    });
-    field.addEventListener('keydown', e => {
-      if (composing || e.isComposing || e.keyCode === 229) return;
-      if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); closeList(); return; }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        if (list.hidden) findPlaces();
-        if (!matches.length) return;
-        const down = e.key === 'ArrowDown';
-        if (active < 0) setActive(down ? 0 : matches.length - 1);
-        else setActive((active + (down ? 1 : -1) + matches.length) % matches.length);
-      }
-      if (e.key === 'Enter' && !list.hidden && active >= 0) { e.preventDefault(); choose(active); }
-    });
-  }
+  // 18. The shared combobox script enhances the native select in place.
 
   // 19. The delay models a pending request. Only a successful local result updates saved values.
   if ($('savePreferences')) {

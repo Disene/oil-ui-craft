@@ -1,6 +1,6 @@
 // Executed in the page by shoot.mjs. Read layout only: never focus, open, select
 // or submit a control. Keep field values, option labels and page text out of examples.
-export function craftHints({ all, css, shown, opacity, textControl, rgba, ctx, focusOutline }) {
+export function craftHints({ all, css, shown, opacity, textControl, rgba, ratio, ctx, focusOutline }) {
   const results = new Map();
   const identify = el => el.localName + (el.id ? "#" + el.id : "");
   function hint(rule, label, element, detail) {
@@ -17,6 +17,20 @@ export function craftHints({ all, css, shown, opacity, textControl, rgba, ctx, f
     const rect = el.getBoundingClientRect();
     const reach = focusOutline.widthPx + focusOutline.offsetPx;
     const s = css(el);
+    // Check the actual state collision, not a specific brand hue or offset.
+    const form = el.closest('form,[role=form],dialog');
+    if (form && textControl(el) && !el.matches('[aria-invalid=true],:user-invalid') &&
+        !matchMedia('(forced-colors:active)').matches && parseFloat(s.borderTopWidth) > 0 &&
+        s.borderTopColor === s.outlineColor) {
+      const {r,g,b} = rgba(s.outlineColor);
+      if (Math.max(r,g,b) - Math.min(r,g,b) > 32) {
+        const other = [...form.querySelectorAll('[aria-invalid=true],:user-invalid')].find(peer =>
+          textControl(peer) && shown(peer) && opacity(peer) > .5 && parseFloat(css(peer).borderTopWidth) > 0 &&
+          css(peer).borderTopColor === s.outlineColor);
+        if (other) hint("craftFocusConflict", "正常字段聚焦时与另一项报错同色，请核对含义是否清楚", el,
+          "边框与焦点均使用 " + identify(other) + " 的错误边色");
+      }
+    }
     // Invalid fields can have two competing outlines even with ample room.
     // A separated ring on a solid action is a different case.
     if (textControl(el) && el.matches('[aria-invalid="true"], :user-invalid') &&
@@ -71,8 +85,71 @@ export function craftHints({ all, css, shown, opacity, textControl, rgba, ctx, f
     }
   }
   const forms = new Map();
+  // Look only at bare text links surrounded by prose. Quiet navigation and
+  // standalone actions are different cases. Do not infer quality from the
+  // presence/absence of an underline alone.
+  for (const el of all) {
+    if (el.matches('p > a[href]') && !el.closest('nav, [role=navigation]') &&
+        !el.children.length && el.textContent.trim() && shown(el) && opacity(el) > .5) {
+      const prose = el.parentElement;
+      const link = css(el), body = css(prose);
+      const hasWords = [...prose.childNodes].some(n =>
+        n.nodeType === Node.TEXT_NODE && /[\p{L}\p{N}]/u.test(n.data));
+      if (hasWords && link.display === "inline" && link.textDecorationLine === "none" &&
+          link.boxShadow === "none" && link.backgroundImage === "none" &&
+          !parseFloat(link.borderBottomWidth) && (link.outlineStyle === "none" || !parseFloat(link.outlineWidth)) &&
+          rgba(link.backgroundColor).a === 0 &&
+          link.fontWeight === body.fontWeight && link.fontStyle === body.fontStyle &&
+          link.fontFamily === body.fontFamily && link.fontSize === body.fontSize &&
+          ["::before", "::after"].every(side => css(el, side).content === "none")) {
+        const a = rgba(link.color), b = rgba(body.color);
+        const difference = a.a === 1 && b.a === 1 ? ratio(a, b) : null;
+        if (link.color === body.color || (difference !== null && difference < 3)) {
+          hint("craftInlineLink", "段内链接与正文难以区分，请看静止状态和触屏画面", el,
+            "未见下划线、底色或图标 · " + (difference === null ? "同色" :
+              "与邻文颜色对比约 " + difference.toFixed(2) + ":1"));
+        }
+      }
+    }
+    if (!el.matches('[role="combobox"][aria-expanded="true"][aria-activedescendant]') ||
+        !shown(el) || opacity(el) < .1) continue;
+    const id = el.getAttribute("aria-activedescendant");
+    if (!id) continue;
+    const item = el.getRootNode().getElementById(id);
+    if (!item || !shown(item) || item.closest('[hidden],[inert],[aria-hidden="true"]')) {
+      hint("craftComboTarget", "组合框的活动项不存在或已隐藏，请核对筛选和键盘浏览", el,
+        "展开状态下检查 aria-activedescendant");
+    }
+  }
   const fields = all.filter(el => textControl(el) && !el.matches(":disabled,[readonly],[aria-disabled=true]") &&
     !el.closest("[inert]") && shown(el) && opacity(el) >= .99);
+  // Only measure an unambiguous end-aligned icon. Background artwork, flags
+  // at the start, system pickers and sibling buttons need a visual check.
+  function inspectIndicator(field, s) {
+    if (s.writingMode !== "horizontal-tb" || matchMedia("(forced-colors:active)").matches) return;
+    const px = v => /^\d+(?:\.\d+)?px$/.test(v) ? parseFloat(v) : NaN;
+    let width, inset;
+    if (s.appearance === "base-select" && CSS.supports("selector(select::picker-icon)")) {
+      const icon = css(field, "::picker-icon");
+      if (icon.position !== "absolute" || icon.display === "none" || icon.content === "none") return;
+      width = px(icon.width);
+      inset = px(icon.insetInlineEnd);
+    } else if (s.backgroundImage.startsWith("url(") && s.backgroundRepeat === "no-repeat" &&
+        s.backgroundOrigin === "padding-box" && s.backgroundPositionY === "50%") {
+      width = px(s.backgroundSize.split(" ")[0]);
+      const x = s.backgroundPositionX;
+      if (s.direction === "rtl") inset = x === "0%" ? 0 : px(x);
+      else inset = x === "100%" ? 0 : px(x.match(/^calc\(100% - ([\d.]+px)\)$/)?.[1]);
+    }
+    if (!(width >= 6 && width <= 32 && inset >= 0 && inset <= 32)) return;
+    if (s.appearance === "auto" || s.appearance === "menulist") {
+      hint("craftPickerDouble", "选择框末端有小图标且保留了原生外观，请检查是否出现双箭头", field,
+        "末端图标 " + width + "px");
+    } else if (width + inset > parseFloat(s.paddingInlineEnd) + .5) {
+      hint("craftPickerSpace", "选择框末端图标可能压住长选项，请核对文字与图标占位", field,
+        "图标及内缩 " + (width + inset) + "px · 预留 " + s.paddingInlineEnd);
+    }
+  }
   for (const field of fields) {
     const group = field.closest("fieldset,form,[role=form],dialog");
     if (group) {
@@ -81,10 +158,17 @@ export function craftHints({ all, css, shown, opacity, textControl, rgba, ctx, f
     }
     if (!ctx || !field.matches("select") || field.multiple || field.size > 1) continue;
     const s = css(field);
+    inspectIndicator(field, s);
     // Native arrow gutters vary by platform. Compare the closed selection and
     // the widest alternative without changing the selected value.
-    const available = field.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)
-      - (s.appearance === "none" ? 0 : 16);
+    let gutter = s.appearance === "none" ? 0 : 16;
+    if (s.appearance === "base-select" && CSS.supports("selector(select::picker-icon)")) {
+      // Positioned icons already occupy the padding. Count only in-flow icons.
+      const icon = css(field, "::picker-icon");
+      gutter = icon.position === "absolute" || icon.display === "none" || icon.content === "none"
+        ? 0 : (parseFloat(icon.width) || 16) + (parseFloat(s.columnGap) || 0);
+    }
+    const available = field.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - gutter;
     if (available <= 0) continue;
     ctx.font = [s.fontStyle, s.fontWeight, s.fontSize, s.fontFamily].join(" ");
     ctx.letterSpacing = s.letterSpacing === "normal" ? "0px" : s.letterSpacing;

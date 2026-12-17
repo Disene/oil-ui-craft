@@ -72,10 +72,24 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(ux_gate.summarize([{}], None)["status"], "fail")
 
     def test_bad_journey_rejected_before_browser(self):
+        for value in (None, 1, ["ok", False]):
+            with self.assertRaises(ValueError):
+                ux_journey.validate({"steps": [{"action": "expectFormValue", "target": "form",
+                                               "name": "region", "value": value}]})
         with self.assertRaises(ValueError):
             ux_journey.validate({"steps": [{"action": "eval", "source": "alert(1)"}]})
         with self.assertRaises(ValueError):
             ux_journey.validate({"viewport": "100x90", "steps": [{"action": "screenshot"}]})
+
+    def test_geometry_requires_selector_baseline_and_valid_options(self):
+        remember = {"action": "rememberBox", "target": "#a"}
+        check = {"action": "expectSameBox", "target": "#a"}
+        invalid = [[{"action": "hover", "target": " "}], [{"action": "rememberBox"}],
+                   [check], [remember, dict(check, target="#b")], [remember, dict(check, sizeOnly="false")]]
+        invalid.extend([remember, dict(check, tolerance=t)] for t in (-1, "1", True, float("nan"), float("inf")))
+        for steps in invalid:
+            with self.subTest(steps=steps), self.assertRaises(ValueError):
+                ux_journey.validate({"steps": steps})
 
     def test_url_query_credentials_are_masked(self):
         u = ux_journey.clean_url("https://example.test/x?token=foo&x=bar#private")
@@ -124,6 +138,69 @@ class BrowserTests(unittest.TestCase):
             ]}
             result = ux_journey.run(spec, Path(tmp) / "pass")
             self.assertEqual(result["status"], "pass", result)
+
+    def test_focus_width_and_hover_sibling_shift(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = Path(tmp) / "boxes.html"
+            fixture.write_text("""<!doctype html><style>
+              body {padding-top:1100px; display:flex}
+              button {width:100px}
+              #edit:focus-visible {width:112px}
+              #edit:hover {width:108px}
+            </style><button id="edit">private-label</button><button id="save">Save</button>""",
+                               encoding="utf-8")
+            load = {"action": "loadHtml", "file": str(fixture)}
+            remember = {"action": "rememberBox", "target": "#edit"}
+            check = {"action": "expectSameBox", "target": "#edit"}
+            focus = ux_journey.run({"steps": [
+                load, remember, {"action": "press", "key": "Tab"},
+                {"action": "expectFocused", "target": "#edit"},
+                dict(check, tolerance=12), check,
+            ]}, Path(tmp) / "focus")
+            self.assertEqual([s["status"] for s in focus["steps"]], ["pass"] * 5 + ["fail"], focus)
+            self.assertEqual(focus["steps"][-1]["delta_px"], {"x": 0, "y": 0, "width": 12, "height": 0})
+            self.assertNotIn("private-label", json.dumps(focus))
+            self.assertNotIn("screenshot", focus["steps"][-1])
+
+            neighbor = dict(check, target="#save")
+            hover = ux_journey.run({"steps": [
+                load, dict(remember, target="#save"), {"action": "hover", "target": "#edit"},
+                dict(neighbor, sizeOnly=True, tolerance=0), neighbor,
+            ]}, Path(tmp) / "hover")
+            self.assertEqual([s["status"] for s in hover["steps"]], ["pass"] * 4 + ["fail"], hover)
+            self.assertEqual(hover["steps"][-2]["delta_px"], {"width": 0, "height": 0})
+            self.assertEqual(hover["steps"][-1]["delta_px"], {"x": 8, "y": 0, "width": 0, "height": 0})
+
+            stable = ux_journey.run({"steps": [
+                load, remember, {"action": "hover", "target": "#save"}, check,
+            ]}, Path(tmp) / "stable")
+            self.assertEqual(stable["status"], "pass", stable)
+            self.assertEqual(stable["steps"][-1]["delta_px"], {"x": 0, "y": 0, "width": 0, "height": 0})
+
+            ambiguous = ux_journey.run({"steps": [load, dict(remember, target="button", timeout=500)]},
+                                       Path(tmp) / "multiple")
+            self.assertEqual(ambiguous["steps"][-1]["status"], "fail", ambiguous)
+            self.assertNotIn("private-label", json.dumps(ambiguous))
+            fixture.write_text("<button hidden>Hidden</button>", encoding="utf-8")
+            hidden = ux_journey.run({"steps": [load, dict(remember, target="button", timeout=500)]},
+                                    Path(tmp) / "hidden")
+            self.assertEqual(hidden["steps"][-1]["status"], "fail", hidden)
+
+    def test_form_values_check_submitted_ids_without_submitting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = Path(tmp) / "form.html"
+            fixture.write_text("""<form onsubmit="throw Error()">
+              <input value="Visible title"><input type="hidden" name="venue" value="synthetic-id">
+              <input name="disabled" value="unused" disabled><input name="empty">
+              <input name="tag" value="red"><input name="tag" value="blue">
+            </form>""", encoding="utf-8")
+            steps = [{"action": "loadHtml", "file": str(fixture)}]
+            for key, val in [("venue", "synthetic-id"), ("tag", ["red", "blue"]),
+                             ("empty", ""), ("disabled", []), ("tag", "red")]:
+                steps.append({"action": "expectFormValue", "target": "form", "name": key, "value": val})
+            result = ux_journey.run({"steps": steps}, Path(tmp) / "form")
+            self.assertEqual([step["status"] for step in result["steps"]], ["pass"] * 5 + ["fail"])
+            self.assertNotIn("synthetic-id", json.dumps(result))
 
     def test_injected_errors_never_return_pass(self):
         with tempfile.TemporaryDirectory() as tmp:
