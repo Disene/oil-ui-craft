@@ -214,6 +214,14 @@ export function craftHints({ all, css, shown, opacity, textControl, rgba, ratio,
   }
 
   // Mobile table labels may repeat the column name visually only.
+  function clippedForSpeech(el) {
+    for (let node = el; node; node = node.parentElement) {
+      const s = css(node);
+      if (s.clipPath === "inset(50%)" || s.clip === "rect(0px, 0px, 0px, 0px)") return true;
+      if (s.overflow === "hidden" && node.clientWidth <= 1 && node.clientHeight <= 1) return true;
+    }
+    return false;
+  }
   for (const el of document.querySelectorAll('label,th,td small,th small,dt,legend')) {
     if (el.childNodes.length !== 1 || el.firstChild.nodeType !== Node.TEXT_NODE ||
         !shown(el) || css(el).writingMode !== "horizontal-tb") continue;
@@ -223,7 +231,8 @@ export function craftHints({ all, css, shown, opacity, textControl, rgba, ratio,
     r.setStart(el.firstChild, end - 2);
     r.setEnd(el.firstChild, end);
     const lines = [...r.getClientRects()].filter(box => box.width > 0);
-    if (lines.length === 2 && lines[1].top >= lines[0].bottom - 1) {
+    if (lines.length === 2 && lines[1].top >= lines[0].bottom - 1 &&
+        opacity(el) > .1 && !clippedForSpeech(el)) {
       hint("craftLabelBreak", "短标签末字单独换行，请检查窄列或操作占位", el, "末两字跨行");
     }
   }

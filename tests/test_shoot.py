@@ -1454,6 +1454,9 @@ if(location.search.includes('fixed')){
             output{position:fixed;inset:0 auto auto 0;pointer-events:none;background:white}</style>
             <header>样本标题</header><label>预计到达</label><label>件数</label>
             <label style="writing-mode:vertical-rl">预计到达</label>
+            <div style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">
+              <label>预计到达</label>
+            </div>
             <output>已发送到目标</output>
             <script>if(location.search.includes('room')){
               document.querySelector('label').style.width='6em';
