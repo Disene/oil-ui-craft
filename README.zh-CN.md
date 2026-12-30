@@ -4,11 +4,27 @@
 
 基于 [oil-oil/oil-ui](https://github.com/oil-oil/oil-ui) 的 MIT 开源 Fork。保留上游设计探索、风格比较、截图/录屏和评审流程；按任务补充可运行的交互原型与工程核验。**不是官方 Oil UI Pro，不包含其私有源码，也不宣称审美质量或功能逐项等价。**
 
-本目录基于 Oil UI `0.37.0`，独立增强版本为 `craft-ux.13`。常规安装读取合并后的 main。
+本目录基于 Oil UI `0.38.0`，独立增强版本为 `craft-ux.13`。常规安装读取合并后的 main。
 
 **在自己的项目中使用。** 从 [Skill 入口](SKILL.md) 按任务选择方法。新建页面时用真实内容确定[构图与动效](references/craft-direction.md)，改版时先复现一次失败操作。涉及[链接和下拉](references/craft-interaction.md#链接与下划线)，优先沿用项目控件。缺少实现时可单独使用[原生与可搜索选择器](references/craft-components.md#项目里复用选择器)。验收时先改选再取消，核对[可见文字与表单值](references/engineering-acceptance.md#可见文字与表单值)。
 
 本地打开[交互图鉴](examples/index.html)。先去[北桥书店](examples/craft-bookshop/new.html)找书，试试[到货登记](examples/craft-bookshop/edit.html)同时填错两个字段，再到[阅读清单](examples/craft-states/index.html)用 Tab 比较不同的焦点位置。新版把[构图和风格](references/craft-direction.md)、[排版与交互精修](references/craft-polish.md)和[真实浏览器检查](references/tools.md#craft-细节检查)接到原有的 [Oil UX](skills/oil-ux/SKILL.md) 工作流。Oil 生图积分按本次任务授权使用。
+
+## [一个词说清目标](references/goal-directives.md)
+
+不知道怎么描述时，在 Skill 名后面加一个目标词和要改的地方，例如 `/oil-ui 简化 设置页`：
+
+| 目标词 | 它会做什么 |
+| --- | --- |
+| `优化` | 保留现有风格，修对齐、间距、层级这些毛病 |
+| `简化` | 去掉多余的框线、装饰和重复信息，功能一个不少 |
+| `设计感` | 去掉模板味，把标题、配色和细节做精致 |
+| `换风格` | 一次看三个不同方向，挑一个继续 |
+| `统一` | 找出各页面颜色、圆角和组件不一致的地方，给出一套建议标准 |
+| `手机端` | 只修手机上的排版，电脑端不动 |
+| `评审` | 只挑问题，不改代码 |
+
+英文 `improve`、`simplify`、`craft`、`explore`、`unify`、`mobile`、`review` 效果相同。只发 Skill 名会列出这份菜单。
 
 ## 现在可以使用什么
 

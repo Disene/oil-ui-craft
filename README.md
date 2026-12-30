@@ -4,11 +4,27 @@ English · [中文](README.zh-CN.md)
 
 An MIT-licensed fork of [Oil UI](https://github.com/oil-oil/oil-ui), preserving upstream design exploration, comparison, screenshot/recording and review workflows. **Not official Oil UI Pro**, with no private Pro source or claim of one-to-one equivalence.
 
-This checkout pairs upstream `0.37.0` with `craft-ux.13`. The installation command below tracks merged `main`.
+This checkout pairs upstream `0.38.0` with `craft-ux.13`. The installation command below tracks merged `main`.
 
 **In your project**, start with [SKILL.md](SKILL.md). For new work, choose [composition and motion](references/craft-direction.md) around the user's main task. For a redesign, reproduce a failed interaction first. Keep existing controls or adapt the [standalone native and searchable pickers](references/craft-components.md#项目里复用选择器). Try cancelling a replacement and check both the displayed label and the [actual form value](references/engineering-acceptance.md#可见文字与表单值).
 
 Open the [interactive gallery](examples/index.html) locally. Try [finding a book](examples/craft-bookshop/new.html), [correcting a delivery](examples/craft-bookshop/edit.html) and [moving keyboard focus through a reading list](examples/craft-states/index.html). Craft adds [product-specific design decisions](references/craft-direction.md), [visual refinement](references/craft-polish.md) and [browser checks](references/tools.md#craft-细节检查) to the bundled [Oil UX](skills/oil-ux/SKILL.md) workflow. Using Oil image credits requires authorization for the current task.
+
+## [Say the goal in one word](references/goal-directives.md)
+
+Not sure how to describe it? Add a goal word and the part you want changed after the Skill name, for example `/oil-ui simplify the settings page`:
+
+| Goal | What it does |
+| --- | --- |
+| `improve` | Keeps the current style and fixes alignment, spacing, and hierarchy |
+| `simplify` | Removes extra borders, decoration, and repeated information without dropping features |
+| `craft` | Replaces the template look with stronger type, tighter color, and refined details |
+| `explore` | Shows three different directions so you can pick one |
+| `unify` | Finds where pages disagree on colors, corners, and components, and proposes one standard |
+| `mobile` | Fixes the phone layout and leaves desktop alone |
+| `review` | Lists problems without changing any code |
+
+Send only the Skill name to see this menu.
 
 ## Available work
 

@@ -2,7 +2,7 @@
 name: oil-ui
 description: "UI/UX design skill for coding agents. Design, refine and review sites, apps and components, including brand direction, typography, links, pickers, interaction states and motion. Defers to oil-ui-pro when installed. 用于新建或改进网站、App、后台与组件。需要判断品牌表现、页面层级、链接与下划线、选择器、焦点或动效时使用。支持多方向对比、设计规范冲突检查、设计稿、可运行界面与实机评审。只负责设计判断，不用于纯业务逻辑、接口构建、无界面变化的代码整理，或改法已完全明确的日常修改（如改文案、调数量、删指定元素、复用现有样式，哪怕带有“优化”字样）。已安装 oil-ui-pro 时交给 oil-ui-pro。"
 metadata:
-  version: "0.37.0"
+  version: "0.38.0"
   fork_release: "craft-ux.13"
   compatibility: "Host-neutral UI/UX design workflow (Claude Code, Cursor, Codex, Windsurf, Cline, Antigravity, OpenCode). Optional style-comparison generator requires Python 3.10+ standard library and a modern browser; optional local screenshot, media, and image helper scripts require Node.js 22+ (with local Chrome/Chromium/Edge for screenshots and optional ffmpeg for video). 核心为宿主中立的文本流程，不依赖其他 Skill 或指定模型；可选风格对比页生成器需 Python 3.10+ 标准库与现代浏览器，本机截图、素材筛选与生图辅助脚本需 Node.js 22+（截图需本机 Chrome/Chromium/Edge，录屏可选配 ffmpeg）。实际视觉验收需要看图能力；交互验收需要可操作环境；独立评审需要隔离上下文且能看图的执行者。"
 ---
@@ -30,6 +30,7 @@ Interface & UI design workflow for AI coding agents — establishes a clear visu
 
 | 当前范围 | 怎么走 |
 | --- | --- |
+| 给了目标式指令（`优化 improve` / `简化 simplify` / `设计感 craft` / `换风格 explore` / `统一 unify` / `手机端 mobile` / `评审 review`），或只发 Skill 名/`help` | [目标式指令](references/goal-directives.md)：每个目标改什么、不能动什么、在哪里停，以那份文件为准；只发 Skill 名时回菜单，不改文件。`统一` 在本版本只排查冲突：交冲突清单和建议标准，不改文档和页面 |
 | 小改动：用户点名了要改的元素和改法，例如改文案、调数量、删指定元素，或“保存按钮换成绿色”“这里间距大一点” | 直接改，一两句话交付；不盘点现状、不定方向、不派评审。只改文案、数量或复用现有样式的，改完就交；改了颜色、间距或样式的，在目标视口看一眼改动处和相邻元素。只说别扭、不好看、想优化而没点名改哪里的，不算小改动 |
 | 新界面；用户已选定方向，或继续已确认的方向 | [轻路径](references/light-path.md)，第 1 步“方向”那一行按下一节的页面类型写。方向没经用户确认、又没授权直接做时，在第 1 步发出方案后停下；继续已确认的方向时只检查受影响的区域与状态 |
 | 明确要求比较设计方向或版式 | 在原任务上叠加 [显式探索](references/task-explore.md)；数量服从用户，未指定时才默认三个 |
